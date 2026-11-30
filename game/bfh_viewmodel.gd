@@ -33,7 +33,7 @@ var _t: float = -1.0
 
 func _init() -> void:
 	name = "Viewmodel"
-	# The elbow, below and behind the fist; the fist lands where the bare hammer's grip used to.
+	# The elbow, below and behind the fist; the fist lands on the bare hammer's grip.
 	position = Vector3(0.32, -0.38, -0.18)
 	_pivot = Node3D.new()
 	_pivot.name = "Pivot"

@@ -1,9 +1,8 @@
 extends RefCounted
 
-## The phone's controls: gs-mobile's overlay driving the client's [GSFpsTouchSampler]. The buttons a phone needs to
-## drive and swing: the hammer (the horn in a bus), jump and the handbrake.
-## The left half of the screen is the sampler's steer pad (up and down are throttle and brake, sideways is the wheel)
-## and the right half looks; [GSMobileControls] draws the stick, forwards the fingers and holds the buttons.
+## The phone's controls: gs-mobile's overlay driving the client's [GSFpsTouchSampler], with the hammer (the horn in
+## a bus), jump and the handbrake. Left half steers (up/down throttle and brake), right half looks; [GSMobileControls]
+## draws the stick and holds the buttons.
 
 const CHANNEL := "bfh.touch"
 
@@ -45,10 +44,9 @@ var _swing_fn: Callable = Callable()
 var _client: Object = null
 
 
-## Builds gs-mobile's overlay under [param parent] (a Control) over [param sampler]: the stick is the steer pad, the
-## right half looks, jump and the handbrake hold their bits, the hammer goes to [param swing_fn] (takes `down: bool`).
-## No crosshair is given, so auto-fire and aim assist have nothing to act on: this is not a shooter. [param client] fits
-## the buttons to the phone's DPI.
+## Builds gs-mobile's overlay under [param parent] (a Control) over [param sampler]; the hammer goes to
+## [param swing_fn] (takes `down: bool`) and [param client] fits the buttons to the phone's DPI. No crosshair
+## is given: this is not a shooter (docs/comment-notes.md).
 func build(parent: Control, sampler: GSFpsSampler, swing_fn: Callable, client: Object = null) -> GSMobileControls:
 	_swing_fn = swing_fn
 	_client = client

@@ -1,12 +1,8 @@
 extends GSGameVisualQaCapture
 
 ## Buses from Hell's visual QA capture (docs/testing.md, "Visual QA"; the loop is gs-game's docs/visual-qa.md).
-## Each item is recorded frame by frame at --fps in three views (f first person, t behind-right, o in front):
-##   person_<letter>  the six runners (a b c e f k) and the driver on foot (j), BfhFigure; f is a runner 2.5 m in front.
-##   hammer           f is the runner's own BfhViewmodel at the eye; t and o draw a runner holding and swinging it.
-##   bus              the bus standing, driving and turning; f is the cab eye the game spectates a driver from.
-##   crate, barrel    on a turntable; the barrel also goes off (BfhBlast) where it stood.
-##   bowl             the default map built in code, orbited from above; f stands on the sand by the wall.
+## Each item is recorded frame by frame at --fps in three views (f first person, t behind-right, o in front).
+## Items: person_<letter>, hammer, bus, crate, barrel, bowl; what each shows is in docs/comment-notes.md.
 
 const BfhFigure := preload("../game/bfh_figure.gd")
 const BfhViewmodel := preload("../game/bfh_viewmodel.gd")

@@ -131,8 +131,6 @@ func _game_load() -> GSResult:
 	return GSResult.success(null)
 
 
-## The cvar sets the world's rule objects own (ragdolls, toys, ambience, view, spectating), each
-## bound under its addon's own names.
 ## Tells gs-server which bowl this is, so A2S, DQP and the browser print it in the map column instead of the game's name.
 ## Not [method GSGameModule.report_map]: that marks every seat loading, and a bowl change here is not a reload.
 func _report_bowl(bowl_id: String) -> void:

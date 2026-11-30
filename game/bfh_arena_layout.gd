@@ -212,10 +212,8 @@ const SOUTH_RUN_MIN_RADIUS := 46.0
 
 var radius: float = 46.0
 
-## Whether the south run is built. On in every shipped bowl; `headless_run` turns it off for the
-## drives that need the whole south rim as open floor (a bus's straight, its brakes, a handbrake turn,
-## which all run along z = 32) and which would otherwise have to dodge its end pillars. Layout, not a
-## cvar, like [member hook_layout]: it travels in the HELLO and a client builds the server's.
+## Whether the south run is built. On in every shipped bowl; `headless_run` turns it off for drives
+## that need the south rim open. Layout, not a cvar: it travels in the HELLO (docs/comment-notes.md).
 var south_run: bool = true
 
 ## Which of [code]BfhDistricts[/code] the floor is, by id; empty (or an id this build does not know)

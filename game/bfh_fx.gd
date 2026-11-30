@@ -124,7 +124,7 @@ func _on_noise(id: StringName, at: Vector3) -> void:
 
 
 ## The swinging player's figure plays the blow, for everybody who can see them. The noise carries
-## only where the eye was, so the figure is found by it.
+## only where the eye was, so the figure is located from it.
 func _draw_swing(eye: Vector3) -> void:
 	var players = _world.get("players") if _world != null else null
 	if not (players is Dictionary):
