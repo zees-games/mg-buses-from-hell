@@ -1,0 +1,6 @@
+# Game scripts checked by gs-ci scripts/check-gd-perf.py (tools/gd_perf_lint.py, game.sh test, CI).
+# One fnmatch glob per line over tracked paths. Baseline: ci/efficiency/gd-perf.tsv (only shrinks:
+# fix a site, then `tools/gd_perf_lint.py --update`).
+game/*.gd
+# Run once (setup, config, cvar tables, descriptions), not per tick:
+cold+: ^(_ready|_init|_enter_tree|_exit_tree|setup.*|_setup.*|configure.*|describe.*|cvar_specs|specs|parse_.*|_parse_.*|load_.*|_load_.*|to_config|from_.*)$

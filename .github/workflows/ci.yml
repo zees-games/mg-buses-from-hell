@@ -19,7 +19,7 @@ on:
 
 jobs:
     validate:
-        uses: gamespice-platform/ci/.github/workflows/validate.yml@v1
+        uses: gamespice-platform/ci/.github/workflows/validate.yml@v1.4.6  # first tag with check-gd-perf (ci/efficiency/gd-perf-hot.txt); the floating v1 tag predates it
         with:
             suite-timeout: 900
             efficiency: true
