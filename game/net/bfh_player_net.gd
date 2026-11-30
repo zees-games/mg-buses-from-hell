@@ -57,6 +57,10 @@ var last_state_tick: int = -1
 
 
 func _register_net_vars() -> void:
+	# `_adopt` turns `net_bus` back into a bus node on the client, and that node can go missing
+	# (a SEAT never seen, a bus not yet spawned) while `net_bus` stays the same, so run it every snapshot.
+	state_applied_every_snapshot = true
+
 	for spec in GSFpsNetSync.state_specs():
 		var declaration := replicate(spec["property"], GSNetVar.Type[spec["type"]])
 		if int(spec["bits"]) > 0:
