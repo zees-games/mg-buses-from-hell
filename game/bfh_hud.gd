@@ -1,4 +1,4 @@
-extends CanvasLayer
+extends GSGameHud
 
 const BfhGame := preload("bfh_game.gd")
 const BfhPlayer := preload("bfh_player.gd")
@@ -19,21 +19,14 @@ var player: BfhPlayer = null
 var strip: GSScoreStrip = null
 ## Health: gs-ui's [GSVitals], bar and number on one plate, red at a quarter.
 var vitals: GSVitals = null
-var _cover: Label = null
+var _cover_line: Label = null
 var _crosshair: GSCrosshair = null
-var _root: Control = null
-
-## An administrator's `blind`, over the world and under the four numbers.
-var blind_overlay: ColorRect = null
-
-## Seconds a blind takes to come down and to lift. Short, so it is unmistakably on, and
-## not instant, so it reads as something done to the screen rather than a frame dropped.
-const BLIND_FADE_SEC := 0.25
-
-const BLIND_COLOUR := Color(0.01, 0.01, 0.015)
 
 ## Seconds left at which the clock turns red.
 const LOW_CLOCK_SEC := 10.0
+
+## The [method changed] slot of the top-right line, formatted only when its numbers move.
+const COVER_LINE := 0
 
 
 ## This game's accent over whichever theme the player picked in the menu (its highlight and
@@ -48,10 +41,9 @@ static func piece_theme() -> Theme:
 	return t
 
 
-## The Escape menu, whose theme this HUD follows (gs-menu's `follow_hud`): the menu sets the theme
-## on the HUD's root now and at every theme change, and applies the player's HUD size. Duck-typed
-## and called by name, for a client shell older than gs-menu 7.
-var _menu: Object = null
+func _hud_theme() -> Theme:
+	return piece_theme()
+
 var _wl_text := ""
 var _wl_target: StringName = &""
 var _wl_mode := -1
@@ -62,16 +54,6 @@ var _wl_bus := false
 var _wl_touch := false
 
 
-func follow_menu(menu: Object) -> void:
-	_menu = menu
-	_follow()
-
-
-func _follow() -> void:
-	if _root != null and _menu != null and _menu.has_method(&"follow_hud"):
-		_menu.call(&"follow_hud", _root, piece_theme())
-
-
 func bind(p_game: BfhGame, p_player: BfhPlayer) -> void:
 	game = p_game
 	player = p_player
@@ -79,24 +61,10 @@ func bind(p_game: BfhGame, p_player: BfhPlayer) -> void:
 
 
 func _build() -> void:
-	# [b]A full-rect Control between the CanvasLayer and the labels, and the first render is why.[/b] A
-	# CanvasLayer is not a Control and does not lay its children out, so anchors on a Label parented
-	# straight to one resolve against nothing: every label landed in the top-left.
-	_root = Control.new()
-	_root.name = "Screen"
-	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_root)
+	_build_screen()
 
 	# First, so every label added below draws over it. See [member blind_overlay].
-	blind_overlay = ColorRect.new()
-	blind_overlay.name = "Blind"
-	blind_overlay.color = BLIND_COLOUR
-	blind_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	blind_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	blind_overlay.modulate.a = 0.0
-	blind_overlay.visible = false
-	_root.add_child(blind_overlay)
+	_build_blind()
 
 	var font_size := 22
 
@@ -128,50 +96,25 @@ func _build() -> void:
 	vitals.offset_bottom = -26.0
 	_root.add_child(vitals)
 
-	_cover = _label(font_size)
+	_cover_line = _label(font_size)
 	# Top right: the bottom right belongs to the touch buttons. Under the menu's "H Help" chip
 	# (36..70 px down, 14 px in), which drew over this line's "alive" when it sat at the top.
-	_cover.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_cover.offset_left = -330.0
-	_cover.offset_right = -14.0
-	_cover.offset_top = 76.0
-	_cover.offset_bottom = 122.0
-	_cover.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_cover_line.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_cover_line.offset_left = -330.0
+	_cover_line.offset_right = -14.0
+	_cover_line.offset_top = 76.0
+	_cover_line.offset_bottom = 122.0
+	_cover_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 	# A dot rather than a cross: the hammer has a reach of two metres and no spread,
 	# so what a player needs is "the point I will hit", not a spread indicator.
-	var dot := GSCrosshair.new()
-	dot.name = "Crosshair"
-	dot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dot.length = 0.0
-	dot.base_gap = 0.0
-	dot.top_arm = false
-	dot.dynamic = false
-	dot.outline = false
-	dot.dot_radius = 3.0
-	dot.colour = Color(1.0, 1.0, 1.0, 0.75)
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if GSAddonApi.build_level("gs_ui") >= 14:
-		dot.set(&"alive_source", func() -> bool: return player == null or game == null or game.spectate == null or not game.spectate.is_spectating(player.player_id))
-	_root.add_child(dot)
-	_crosshair = dot
+	_crosshair = dot_crosshair(func() -> bool: return player == null or game == null or game.spectate == null or not game.spectate.is_spectating(player.player_id))
+	_root.add_child(_crosshair)
 
 
 ## Where the top-right label sits on screen now: a suite checks it stays clear of the touch Menu button.
 func corner_label_rect() -> Rect2:
-	return _cover.get_global_rect() if _cover != null else Rect2()
-
-
-func _label(size: int) -> Label:
-	var label := Label.new()
-	label.add_theme_font_size_override("font_size", size)
-	# An outline rather than a panel behind it. A HUD over a sand-coloured bowl in
-	# bright light is unreadable in white and unreadable in black; an outline is
-	# readable over both and costs nothing.
-	label.add_theme_constant_override("outline_size", 6)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(label)
-	return label
+	return _cover_line.get_global_rect() if _cover_line != null else Rect2()
 
 
 func _process(delta: float) -> void:
@@ -188,24 +131,28 @@ func _process(delta: float) -> void:
 		# Red at a quarter (GSVitals.low_fraction), which is one bus bump from gone.
 		vitals.show_vitals(player.health.health, player.health.max_health)
 
-	_cover.text = "%d cover   %d alive" % [game.crates_left(), game.alive_runners()]
+	var crates := game.crates_left()
+	var alive := game.alive_runners()
+	if changed(COVER_LINE, crates * 100000 + alive):
+		_cover_line.text = "%d cover   %d alive" % [crates, alive]
 
 
-## Fades [member blind_overlay] toward whether this HUD's player is blinded.
+## Fades [member blind_overlay] (GSGameHud), then stretches it over the whole viewport
+## whatever the root's scale.
 func present_blind(delta: float) -> void:
+	super.present_blind(delta)
 	if blind_overlay == null:
 		return
-
-	var want := 1.0 if player != null and player.blinded else 0.0
-	blind_overlay.modulate.a = move_toward(
-		blind_overlay.modulate.a, want, maxf(delta, 0.0) / BLIND_FADE_SEC
-	)
-	blind_overlay.visible = blind_overlay.modulate.a > 0.0
 
 	if blind_overlay.visible and blind_overlay.is_inside_tree():
 		var inverse := blind_overlay.get_parent_control().get_global_transform().affine_inverse()
 		blind_overlay.position = inverse * Vector2.ZERO
 		blind_overlay.size = inverse.basis_xform(blind_overlay.get_viewport_rect().size)
+
+
+## Whether this HUD's player is blinded.
+func is_blind() -> bool:
+	return player != null and player.blinded
 
 
 ## The rectangle the blind covers, in viewport pixels. For a check.

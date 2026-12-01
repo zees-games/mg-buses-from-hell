@@ -191,7 +191,7 @@ func _test_blind_and_beacon_drawn() -> void:
 	var contrast: GSMenuPalette = settings.menu.palette()
 	_check(contrast.id == &"contrast" and hud.vitals.colour(&"plate") == contrast.hud_plate and hud.vitals.colour(&"text") == contrast.hud_text,
 		"a theme picked in the menu reaches the pieces at once")
-	_check(hud.vitals.colour(&"highlight") == BfhArena.SAND and hud._cover.get_theme_color(&"font_color") == contrast.hud_text,
+	_check(hud.vitals.colour(&"highlight") == BfhArena.SAND and hud._cover_line.get_theme_color(&"font_color") == contrast.hud_text,
 		"keeping this game's accent, and the HUD's own lines follow it too")
 	_t = settings.settings.set_value(&"ui_theme", &"midnight")
 	settings.queue_free()
