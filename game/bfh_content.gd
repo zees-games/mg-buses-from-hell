@@ -10,6 +10,11 @@ static var CRATE_SCENE := BfhPaths.rebase("res://props/bfh_crate.tscn")
 static var BARREL_SCENE := BfhPaths.rebase("res://props/bfh_barrel.tscn")
 static var BUS_SCENE := BfhPaths.rebase("res://props/bfh_bus.tscn")
 
+
+## Every prop and vehicle scene a bowl spawns, for the first-spawn prewarm ([method GSGameScenePrewarm.start]).
+static func spawn_scenes() -> PackedStringArray:
+	return PackedStringArray([CRATE_SCENE, BARREL_SCENE, BUS_SCENE])  # perf-lint: allow alloc once at load
+
 ## The props' collision sizes, in metres, as the scenes above build them.
 const CRATE_SIZE := 1.0
 const BARREL_HEIGHT := 1.19

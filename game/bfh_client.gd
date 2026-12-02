@@ -1,5 +1,8 @@
 extends "bfh_client_flashlight.gd"
 
+const BfhContent := preload("bfh_content.gd")
+
+
 func _ready() -> void:
 	# First, before anything can be drawn: the bowl, the player and the camera arrive after
 	# this node is in the tree. The platform puts the loading cover up, held until the player
@@ -52,6 +55,11 @@ func _ready() -> void:
 	_build_chat()
 	_build_audio()
 	_build_fx()
+	# The first crate break held a frame 76 ms: the scenes and the wood burst are drawn under the cover instead.
+	var fx_items: Array[Resource] = []
+	if fx != null:
+		fx_items = fx.break_fx.warm_items(PackedStringArray(["wood"]))
+	var _warming := GSGameScenePrewarm.start(platform, BfhContent.spawn_scenes(), fx_items)
 	_build_settings()
 	_build_scoreboard()
 	_build_killcam()
