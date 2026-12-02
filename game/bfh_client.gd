@@ -1,6 +1,7 @@
 extends "bfh_client_flashlight.gd"
 
 const BfhContent := preload("bfh_content.gd")
+const BfhFigure := preload("bfh_figure.gd")
 
 
 func _ready() -> void:
@@ -55,11 +56,19 @@ func _ready() -> void:
 	_build_chat()
 	_build_audio()
 	_build_fx()
-	# The first crate break held a frame 76 ms: the scenes and the wood burst are drawn under the cover instead.
-	var fx_items: Array[Resource] = []
+	# The first crate break held a frame 76 ms, the first person seen 500 ms: the scenes, the wood burst and the
+	# people (models, materials, clip set) are loaded and drawn under the cover instead.
+	var items: Array[Resource] = []
 	if fx != null:
-		fx_items = fx.break_fx.warm_items(PackedStringArray(["wood"]))
-	var _warming := GSGameScenePrewarm.start(platform, BfhContent.spawn_scenes(), fx_items)
+		items = fx.break_fx.warm_items(PackedStringArray(["wood"]))
+	var people: Array[String] = BfhFigure.RUNNER_ATLASES.duplicate()
+	people.append(BfhFigure.DRIVER_ATLAS)
+	items.append_array(GSPlayerFigure.warm_items(people))
+	var paths := BfhContent.spawn_scenes()
+	paths.append_array(GSPlayerFigure.warm_paths(people))
+	var warming := GSGameScenePrewarm.start(platform, paths, items)
+	if warming != null:
+		var _c := warming.finished.connect(GSPlayerFigure.warm_clips.bind(people).unbind(1), CONNECT_ONE_SHOT)
 	_build_settings()
 	_build_scoreboard()
 	_build_killcam()
