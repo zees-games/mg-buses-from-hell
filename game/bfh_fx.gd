@@ -2,6 +2,7 @@ extends Node
 
 const BfhPaths := preload("bfh_paths.gd")
 const BfhSounds := preload("bfh_sounds.gd")
+const BfhBlast := preload("../fx/bfh_blast.gd")
 
 ## What a client draws that nothing simulates: today, a barrel going off.
 
@@ -37,6 +38,11 @@ const SWING_MATCH_M := 0.5
 
 ## Third-person swings drawn, for the suite.
 var swings_drawn: int = 0
+
+
+## What the first blast would otherwise build and compile mid-round, for the first-spawn prewarm.
+func warm_items() -> Array[Resource]:
+	return BfhBlast.warm_items()
 
 
 static func catalogue() -> GSFxCatalogue:

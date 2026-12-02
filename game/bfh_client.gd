@@ -61,6 +61,7 @@ func _ready() -> void:
 	var items: Array[Resource] = []
 	if fx != null:
 		items = fx.break_fx.warm_items(PackedStringArray(["wood"]))
+		items.append_array(fx.warm_items())
 	var people: Array[String] = BfhFigure.RUNNER_ATLASES.duplicate()
 	people.append(BfhFigure.DRIVER_ATLAS)
 	items.append_array(GSPlayerFigure.warm_items(people))
