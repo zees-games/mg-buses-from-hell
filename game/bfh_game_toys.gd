@@ -22,13 +22,12 @@ signal toy_sound(id: StringName, at: Vector3, strength: float)
 const TOY_LAYER := 1 << 9
 
 func _build_toys() -> void:
+	# The box stays across rebuilds (`reuse_toys`): last layout's toys are moved to this one's
+	# slots rather than freed and made again. The bridge takes its entities off them first.
 	if toys != null:
 		toys_clearing.emit()
-		remove_child(toys)
-		toys.queue_free()
-		toys = null
-	toys = GSPropBodyBox.new()
-	toys.name = "Toys"
+	if toys == null:
+		toys = _make_toy_box()
 	toys.authoritative = authoritative
 	toys.rules = toy_rules
 	toys.gravity = 20.0
@@ -39,12 +38,24 @@ func _build_toys() -> void:
 	toys.solid_mask = 1
 	toys.footprint_layer = 0
 	toys.aim_mask = 1 | TOY_LAYER
-	add_child(toys)
 	var built := toys.build(arena.toy_placements())
 	if not built.ok:
 		GSLog.warn(CHANNEL, "the bowl's toys would not build", {"why": built.error.message})
-	var _sounds := toys.sound.connect(func(id: StringName, at: Vector3, strength: float) -> void: toy_sound.emit(id, at, strength))
 	toys_built.emit()
+
+
+## The toy box, made once and kept: in the tree, reusing its toys, its sounds passed on.
+func _make_toy_box() -> GSPropBodyBox:
+	var box := GSPropBodyBox.new()
+	box.name = "Toys"
+	box.reuse_toys = true
+	add_child(box)
+	var _sounds := box.sound.connect(_on_toy_sound)
+	return box
+
+
+func _on_toy_sound(id: StringName, at: Vector3, strength: float) -> void:
+	toy_sound.emit(id, at, strength)
 
 ## Everybody against the toys after they moved: a walk into a ball sends it on. Buses and crates
 ## meet them in the solver; a person, whose motor never sees them, through this. Server side.
