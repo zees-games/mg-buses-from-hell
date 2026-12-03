@@ -10,6 +10,10 @@ var flash: GSFlashlight = null
 var flash_crowd: GSFlashlightCrowd = null
 var _flash_msec := -100000
 var _flash_retain := 0.0
+## The bowl the cached [member _flash_allowed] was worked out for (the answer only changes with the bowl or the settings, so it is asked again every second, not every frame).
+var _flash_allowed_bowl: StringName = &""
+var _flash_allowed_left := 0.0
+var _flash_allowed := false
 
 
 func _process(delta: float) -> void:
@@ -60,7 +64,12 @@ func _present_flashlights(delta: float) -> void:
 		return
 
 	var cfg := game.flashlight_conf()
-	var allowed := GSFlashlightRules.allowed_on(cfg, String(game.bowl_id))
+	_flash_allowed_left -= delta
+	if _flash_allowed_left <= 0.0 or _flash_allowed_bowl != game.bowl_id:
+		_flash_allowed_left = 1.0
+		_flash_allowed_bowl = game.bowl_id
+		_flash_allowed = GSFlashlightRules.allowed_on(cfg, String(game.bowl_id))
+	var allowed := _flash_allowed
 
 	if flash == null or not is_instance_valid(flash):
 		flash = GSFlashlight.new()

@@ -406,11 +406,7 @@ func crates_left() -> int:
 	if not authoritative and remote_cover >= 0:
 		return remote_cover
 
-	var count := 0
-	for prop in props.all_props():
-		if prop.is_alive() and prop.def != null and prop.def.id == BfhContent.CRATE:
-			count += 1
-	return count
+	return props.live_count_of(BfhContent.CRATE)
 
 ## How many of the scaffold's crates are still there. Broken ones are gone; shoved ones
 ## still count, because a crate knocked off the top is still a crate somebody can climb.
