@@ -1,21 +1,19 @@
 extends Node
-## Added as a child by the BfhAddonCheck autoload (bfh_addon_check.tscn) only when addons are missing.
-## Startup check for a checkout that has no addons. A plain git clone has no addons/ folder,
-## because every addon is its own repository (listed in .gitignore and linked in by gs-bootstrap).
-## Without them the game's scripts do not compile and the window stays empty, so this names
-## what is missing and where to get it. Depends on no addon, so it still runs in that clone.
-## Editor builds only: an exported game or a mounted pack gets its addons from the host.
+## Added as a child by the BfhAddonCheck autoload only when addons are missing. A plain git clone has
+## no addons/ (each is its own repository), so the scripts do not compile; this names what is
+## missing and where to get it. Editor builds only; depends on no addon.
 
 const RELEASES := "https://github.com/zees-games/mg-buses-from-hell/releases"
 const BOOTSTRAP := "https://github.com/gamespice-platform/bootstrap"
 
 
 func _ready() -> void:
-	if not OS.has_feature("editor"):
+	if not OS.has_feature("editor") or DisplayServer.get_name() == "headless":
 		queue_free()
 		return
 	var missing: PackedStringArray = missing_addons()
-	if missing.is_empty():
+	# Quiet unless most of the declared addons are missing (CI lacks the odd optional native one).
+	if missing.is_empty() or missing.size() * 2 < declared_addons():
 		queue_free()
 		return
 	# The main scene is added after the autoloads; wait one frame to see whether it compiled.
@@ -30,9 +28,6 @@ func _ready() -> void:
 		queue_free()
 		return
 	push_error(text)
-	if DisplayServer.get_name() == "headless":
-		get_tree().quit(1)
-		return
 	_show(text)
 
 
@@ -55,6 +50,25 @@ static func missing_addons() -> PackedStringArray:
 			out.append(m.get_string(1))
 		optional = false
 	return out
+
+
+## How many /addons/<name> lines .gitignore declares, bootstrap-optional ones left out.
+static func declared_addons() -> int:
+	var count: int = 0
+	var f: FileAccess = FileAccess.open("res://.gitignore", FileAccess.READ)  # pack-path: ok (the checkout's own .gitignore, read in editor builds only)
+	if f == null:
+		return count
+	var rule: RegEx = RegEx.create_from_string("^/addons/([^/]+)/?$")
+	var optional: bool = false
+	while not f.eof_reached():
+		var line: String = f.get_line().strip_edges()
+		if line.begins_with("# bootstrap-optional"):
+			optional = true
+			continue
+		if rule.search(line) != null and not optional:
+			count += 1
+		optional = false
+	return count
 
 
 static func message(missing: PackedStringArray) -> String:
