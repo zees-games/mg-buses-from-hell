@@ -14,11 +14,21 @@ This is one of [Zee's Games](https://zeesgames.com): open source multiplayer gam
 
 ## Download / Getting started
 
-The easiest path will be the bundled build on the [Releases page](https://github.com/zees-games/mg-buses-from-hell/releases). A bundled build is coming with the next release; until the Releases page lists one, use the developer path below.
+Download the bundle from the [Releases page](https://github.com/zees-games/mg-buses-from-hell/releases). It needs nothing but Godot: every addon is already inside, copied at a pinned commit. Bundles are attached from the next release on; until the Releases page lists a `-bundle.zip`, use the developer path below.
 
 1. Install [Godot 4.7](https://godotengine.org/download).
-2. Download the release zip from the Releases page and unzip it.
-3. Open the project in Godot and press play.
+2. Download `mg-buses-from-hell-<version>-bundle.zip` and unzip it.
+3. In Godot, choose Import, pick `project.godot` in the unzipped folder, and press play. The first open imports every asset, which takes a few minutes.
+
+| File in the bundle | What it is |
+| --- | --- |
+| `README-FIRST.txt` | These steps |
+| `REQUIRED_ADDONS.md` | Every addon the game needs: repository, ref, exact commit and licence |
+| `SHA256SUMS` (beside the zip) | Checksums of every release file |
+
+The bundle holds the game and the content it ships with. Large map, model and sound packs stay on the content server and are not in the download.
+
+A plain `git clone` of this repository does not run on its own: the addons are separate repositories and are not in it. Started that way, the game names the missing addons and links here.
 
 ### For developers: GameSpice bootstrap
 

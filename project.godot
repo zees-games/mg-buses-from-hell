@@ -21,6 +21,10 @@ boot_splash/image="res://branding/splash.png"
 boot_splash/show_image=true
 boot_splash/use_filter=true
 
+[autoload]
+
+BfhAddonCheck="*res://game/bfh_addon_check.tscn"
+
 [audio]
 
 driver/enable_input=true

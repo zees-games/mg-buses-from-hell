@@ -1,0 +1,19 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="GDScript" id="GDScript_boot"]
+script/source = "extends Node
+## Autoload shim for res://game/bfh_addon_check.gd. It makes an instance of the check only when
+## addons are missing: the parse pass reloads every .gd file, and a script with a live
+## instance (an autoload) cannot be reloaded, so the check itself is never an autoload.
+
+
+func _ready() -> void:
+	if not OS.has_feature(\"editor\"):
+		return
+	var check: GDScript = load(\"res://game/bfh_addon_check.gd\") as GDScript
+	if check != null and not check.missing_addons().is_empty():
+		add_child(check.new())
+"
+
+[node name="BfhAddonCheck" type="Node"]
+script = SubResource("GDScript_boot")
