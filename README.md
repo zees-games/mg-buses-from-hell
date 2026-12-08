@@ -211,3 +211,15 @@ If you made one of these assets and want it removed, open an issue.
 ## License
 
 MIT. See [LICENSE](LICENSE). The Kenney art is CC0, which is public domain.
+
+## Status: work in progress
+
+Buses From Hell is still a big work in progress and in active development. A lot of features work, but it is not ready for general release or use yet: expect rough edges, crashes and breaking changes. No dates are promised. The game and GameSpice already form a very large codebase (this repository alone has roughly 28k lines of GDScript, built on roughly 46 GameSpice addons, and there are many more games), and that size is a big part of why things take time to finish and polish.
+
+| Works today | Not ready yet |
+| --- | --- |
+| Bus drivers try to run over runners on foot before the clock runs out | Needs the GameSpice addons: the repository alone does not run, use [gs-bootstrap](https://github.com/gamespice-platform/bootstrap) to link them (without them Godot fails on press play) |
+| Offline play against bots and a local dedicated server (`./game.sh`, `./game.sh online`) |  |
+| A test server and a full headless test suite (`./game.sh test`) |  |
+
+Report problems on the [issue tracker](https://github.com/zees-games/mg-buses-from-hell/issues).
