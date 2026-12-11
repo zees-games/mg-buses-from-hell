@@ -19,7 +19,7 @@ on:
 
 jobs:
     validate:
-        uses: gamespice-platform/ci/.github/workflows/validate.yml@v1.4.9  # 0db5e71: texture-memory hygiene (report-only), check-gd-perf, comment lint
+        uses: gamespice-platform/ci/.github/workflows/validate.yml@v1.4.11  # 0db5e71: texture-memory hygiene (report-only), check-gd-perf, comment lint
         with:
             suite-timeout: 900
             efficiency: true
