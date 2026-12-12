@@ -34,6 +34,8 @@
 /addons/gs_settings
 /addons/gs_menu
 /addons/gs_console
+# gs-net: native snapshot codec; without its library for this platform the GDScript path runs.
+# bootstrap-natives: gs-net v0.1.50 native/bin
 /addons/gs_net
 # gs-sim: optional native library (snapshot codec); without its built library the GDScript twins run.
 # bootstrap fetches this release's library for the machine (gs-bootstrap: bootstrap-natives).
