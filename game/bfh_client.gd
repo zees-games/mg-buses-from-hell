@@ -439,6 +439,7 @@ func _build_settings() -> void:
 		# The HUD in the menu's theme and at the player's HUD size, live.
 		if hud != null:
 			hud.follow_menu(settings.menu)
+		_wire_map_import()
 
 ## M: the bowl list (gs-menu's map menu). Solo a choice changes the bowl here at once; connected
 ## the server decides, by the owner's `sv_map_menu_flag`, and anybody without it gets a vote instead
@@ -546,3 +547,16 @@ func _add_noblock_and_workbench() -> void:
 	platform.add_workbench(wb)
 
 ## Whether the pointer is the game's: captured. A menu frees it and the platform takes it back.
+
+
+## Maps from the player's own disk (gs-map's GSMapImport, API 52): a folder or .zip dropped on the window, and the
+## "Import a map" row in the settings menu's General page.
+var map_import: GSMapImport = null
+
+
+func _wire_map_import() -> void:
+	if map_import != null:
+		return
+	map_import = GSMapImport.install(self)
+	if settings != null and settings.menu != null:
+		GSMapImport.add_menu_row(settings.menu, map_import)
