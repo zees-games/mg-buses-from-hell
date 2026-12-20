@@ -82,6 +82,9 @@ func _build_window() -> void:
 	_layer.add_child(window)
 
 	window.submitted.connect(_on_submitted)
+	# A link is shown, never opened.
+	window.link_clicked.connect(func(_url: String) -> void: pass)
+
 	window.opened.connect(func(_channel: StringName) -> void: typing_changed.emit(true))
 	window.closed.connect(func() -> void: typing_changed.emit(false))
 
@@ -101,6 +104,10 @@ func _build_chat() -> void:
 	add_child(chat)
 
 	chat.message_received.connect(_on_message)
+
+	# The server's emoji and links policy rides this client; the box follows it.
+	if window != null:
+		window.follow_client(chat)
 
 
 ## The microphone, which is allowed to be absent.

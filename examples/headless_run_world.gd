@@ -193,7 +193,7 @@ func _test_blind_and_beacon_drawn() -> void:
 		"a theme picked in the menu reaches the pieces at once")
 	_check(hud.vitals.colour(&"highlight") == BfhArena.SAND and hud._cover_line.get_theme_color(&"font_color") == contrast.hud_text,
 		"keeping this game's accent, and the HUD's own lines follow it too")
-	_t = settings.settings.set_value(&"ui_theme", &"midnight")
+	_t = settings.settings.set_value(&"ui_theme", &"console")
 	settings.queue_free()
 	await get_tree().process_frame
 
