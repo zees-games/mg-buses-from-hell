@@ -1,6 +1,7 @@
 extends "bfh_game_flashlight.gd"
 
 const BfhAmbience := preload("bfh_ambience.gd")
+const BfhSpawnEdit := preload("bfh_spawn_edit.gd")
 
 ## The simulation. Headless, authoritative, and the only thing that decides anything.
 
@@ -538,7 +539,7 @@ func _place_buses() -> void:
 	var seats := mini(config.driver_count, drivers().size())
 
 	for i in range(maxi(seats, 1)):
-		var at := arena.bus_start(i, maxi(seats, 1))
+		var at := BfhSpawnEdit.make_spot(self, i, maxi(seats, 1))
 
 		# [b]Turned to face the bowl, and the default is 180 degrees wrong.[/b] `spawn` orients with
 		# `Basis.IDENTITY` unless told otherwise, and identity faces -Z — which from a ledge at the north

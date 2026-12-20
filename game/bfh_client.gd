@@ -510,7 +510,7 @@ func _start_remote_workbench() -> void:
 	if game.flashlight_binder != null:
 		for set: GSProfileSet in game.flashlight_binder.profile_sets():
 			wb.add_set(set, "Flashlight")
-	add_child(wb)
+	game.BfhSpawnEdit.wire(game, wb, self, true)
 	var started := wb.start(game.ensure_runtime())
 	GSLog.result(CHANNEL, "the remote workbench", started)
 	if not started.ok:
@@ -542,7 +542,7 @@ func _add_noblock_and_workbench() -> void:
 	if game.flashlight_binder != null:
 		for set: GSProfileSet in game.flashlight_binder.profile_sets():
 			wb.add_set(set, "Flashlight")
-	add_child(wb)
+	game.BfhSpawnEdit.wire(game, wb, self, true)
 	var started := wb.start()
 	GSLog.result(CHANNEL, "the workbench", started)
 	if started.ok and game.config_binder != null and wb.api != null:
