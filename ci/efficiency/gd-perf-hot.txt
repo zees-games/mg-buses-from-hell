@@ -4,3 +4,5 @@
 game/*.gd
 # Run once (setup, config, cvar tables, descriptions), not per tick:
 cold+: ^(_ready|_init|_enter_tree|_exit_tree|setup.*|_setup.*|configure.*|describe.*|cvar_specs|specs|parse_.*|_parse_.*|load_.*|_load_.*|to_config|from_.*)$
+# The workbench panel reads these when a page is opened, never per tick.
+cold+: workbench_maps|workbench_change_map

@@ -689,3 +689,12 @@ func _on_prop_broken(prop: GSPropInstance, at: Vector3, _by: StringName) -> void
 
 # --- Reporting
 
+
+## The workbench's Match page (GSGameWorkbench): the bowls this server plays, the Workshop's too.
+func workbench_maps() -> Dictionary:  # perf-lint: allow untyped_array read when the panel opens
+	var ids: Array = (BfhBowls.allowed(config) + workshop_bowls(workshop_index)).map(func(b: Dictionary) -> String: return String(b["id"]))  # perf-lint: allow untyped_array read when the panel opens
+	return {"maps": ids, "current": String(bowl_id)}
+
+
+func workbench_change_map(id: String) -> GSResult:
+	return change_bowl_now(StringName(id))
