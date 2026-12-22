@@ -1,0 +1,36 @@
+{
+	"format": "gs-leaderboard-defs",
+	"version": 1,
+	"boards": [
+		{
+			"key": "bfh.runners_flattened",
+			"scope": {},
+			"name": "Road hog",
+			"description": "Runners flattened in one visit.",
+			"kind": "SCORE",
+			"decimals": 0,
+			"unit": "runners",
+			"visible": true
+		},
+		{
+			"key": "bfh.rounds_survived",
+			"scope": {},
+			"name": "Road survivor",
+			"description": "Rounds survived in one visit.",
+			"kind": "SCORE",
+			"decimals": 0,
+			"unit": "rounds",
+			"visible": true
+		},
+		{
+			"key": "bfh.crates_broken",
+			"scope": {},
+			"name": "Crate smasher",
+			"description": "Crates broken in one visit.",
+			"kind": "SCORE",
+			"decimals": 0,
+			"unit": "crates",
+			"visible": true
+		}
+	]
+}

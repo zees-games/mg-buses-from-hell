@@ -58,6 +58,21 @@ var durable_key_fn: Callable = Callable()
 var _fixed: Dictionary = {}
 
 
+## The site boards over these numbers. Each holds a person's best visit; bots and people with no durable key are on none.
+const BOARD_ROWS := [
+	{"key": "bfh.runners_flattened", "stat": BfhStats.RUNNERS_FLATTENED, "name": "Road hog", "description": "Runners flattened in one visit.", "unit": "runners"},
+	{"key": "bfh.rounds_survived", "stat": BfhStats.ROUNDS_SURVIVED, "name": "Road survivor", "description": "Rounds survived in one visit.", "unit": "rounds"},
+	{"key": "bfh.crates_broken", "stat": BfhStats.CRATES_BROKEN, "name": "Crate smasher", "description": "Crates broken in one visit.", "unit": "crates"},
+]
+# By path: a gs-stats from before boards has no such file.
+const BOARDS_SCRIPT := "res://addons/gs_stats/runtime/gs_stats_boards.gd"
+
+
+## For gs-leaderboard's export_site_defs; null without the addons.
+static func boards() -> Variant:
+	return load(BOARDS_SCRIPT).definitions(BOARD_ROWS) if ResourceLoader.exists(BOARDS_SCRIPT) else null
+
+
 ## Turns the backbone report on or off at run time (the family cvar `stats_report`); the cvar is registered after this tracker is built, so attach() alone cannot see it.
 func set_reporting(on: bool) -> GSResult:
 	if stats == null:
@@ -109,6 +124,10 @@ func attach(world: Node3D) -> GSResult:
 	feed.name_of = func(id: Variant) -> String:
 		var body := _player(StringName(str(id)))
 		return body.display_name if body != null else ""
+
+	if ResourceLoader.exists(BOARDS_SCRIPT):
+		var site_boards: GDScript = load(BOARDS_SCRIPT)
+		site_boards.attach(stats, BOARD_ROWS, func(k: StringName) -> bool: return not String(k).begins_with("bfh-"))
 
 	var counted := stats.start()
 	if not counted.ok:
