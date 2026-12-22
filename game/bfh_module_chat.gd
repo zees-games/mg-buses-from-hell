@@ -80,11 +80,15 @@ func _cmd_say(ctx: GSCmdContext) -> void:
 	ctx.reply("Said: %s" % text)
 
 ## One `round_played` app points event per seated player; nothing without a points config or platform key.
-func _report_round_points(_number: int, _winner: int, _outcome: int) -> void:
+## Every seated player played the round. One abandoned for want of players pays nobody, or two
+## accounts could farm it by joining and leaving; `humans` is what the site's bot-match rule reads.
+func _report_round_points(_number: int, _winner: int, outcome: int) -> void:
+	if outcome == GSMatchRules.Outcome.ABANDONED:
+		return
 	if not has_method(&"report_points"):
 		return
 	for userid: int in roster.joined:
-		var _r: Variant = call(&"report_points", roster.session_of(userid), "round_played")
+		var _r: Variant = call(&"report_points", roster.session_of(userid), "round_played", 1, {"humans": roster.joined.size()})
 
 
 ## Who somebody is reaches the world: a face as they are seated, the real name and face once dot-

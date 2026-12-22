@@ -18,7 +18,7 @@ const BfhNetBridge := preload("../game/net/bfh_net_bridge.gd")
 ## Boots a real [GSServer], loads this game into it as a module, and runs the commands an operator
 ## would actually type.
 
-const CHECKS := 182
+const CHECKS := 185
 
 ## Everything this run writes, and it is deleted on the way in and on the way out.
 const SERVER_DIR := "user://bfh_dedicated"
@@ -729,7 +729,41 @@ func _test_rotation_file() -> void:
 func _check_platform_reporting(game_now: BfhGame) -> void:
 	_check(game_now != null and game_now.match_node.round_ended.get_connections().any(func(c: Dictionary) -> bool: return (c["callable"] as Callable).get_method() == &"_report_round_points"),
 		"a round's end reports the players' app points")
+	_check_round_points_paid(_module())
 	var _on := game_now.progress.set_reporting(true)
 	var filed := game_now.progress.achievements.report_to_backbone
 	var _off := game_now.progress.set_reporting(false)
 	_check(filed and not game_now.progress.achievements.report_to_backbone, "stats_report files the achievements too")
+
+
+## A finished round pays each seated player and says how many people played; an abandoned one pays nobody.
+func _check_round_points_paid(module: Object) -> void:
+	_check(module != null and module.has_method(&"report_points"), "the module can report app points")
+	if module == null or not module.has_method(&"report_points"):
+		return
+	var recorder := GDScript.new()
+	recorder.source_code = "extends Node\nvar got: Array = []\nfunc report(key, event, count, meta):\n\tgot.append([key, event, count, meta])\n\treturn GSResult.success(null)\n"
+	var _built := recorder.reload()
+	var fake: Node = recorder.new()
+	var seats: Dictionary = {}
+	for userid: int in [9901, 9902]:
+		var session := GSClientSession.new()
+		session.userid = userid
+		session.identity = GSAuthIdentity.new()
+		(session.identity as GSAuthIdentity).claims = {"scoped_key": "k%d" % userid}
+		seats[userid] = session
+	var roster: GSGameRoster = module.get("roster")
+	var kept := [module.get("points"), roster.joined, roster.session_fn]
+	module.set("points", fake)
+	roster.joined = {9901: true, 9902: true}
+	roster.session_fn = func(userid: int) -> GSClientSession: return seats.get(userid)
+	module.call(&"_report_round_points", 1, 0, GSMatchRules.Outcome.ABANDONED)
+	var got: Array = fake.get("got")
+	_check(got.is_empty(), "an abandoned round files no app points", str(got))
+	module.call(&"_report_round_points", 1, 0, GSMatchRules.Outcome.TIME)
+	_check(got == [["k9901", "round_played", 1, {"humans": 2}], ["k9902", "round_played", 1, {"humans": 2}]],
+		"a finished round files one event per player, with how many people played", str(got))
+	module.set("points", kept[0])
+	roster.joined = kept[1]
+	roster.session_fn = kept[2]
+	fake.free()
