@@ -353,10 +353,10 @@ func present_body(own_view: bool, driver_side: bool = false) -> bool:
 func _runner_atlas() -> String:
 	var index := BfhAvatars.skin_index(avatar)
 
-	if index < 0 or index >= BfhFigure.RUNNER_ATLASES.size():
+	if index < 0:
 		index = BfhAvatars.stock_index(player_id)
 
-	return str(BfhFigure.RUNNER_ATLASES[index])
+	return BfhAvatars.SKIN_ATLASES[index]
 
 
 func give_hammer(config: BfhConfig) -> void:

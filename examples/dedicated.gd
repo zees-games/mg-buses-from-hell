@@ -15,20 +15,20 @@ func _run() -> void:
 		probe = await _run_exit_probe()
 
 	# A member's site avatar, translated into this game's schema. The site's document is the
-	# Kenney skins filed as `top.skin-c` (the site's slot.option part id); without a translation every member is stock here.
+	# Kenney skins filed as `top.skin-r` (the site's slot.option part id); without a translation every member is stock here.
 	var site_avatars = preload("res://game/bfh_avatars.gd")
 	var site_doc := GSAvatar.make(&"builtin")
-	site_doc.set_part(&"top", &"top.skin-c")
+	site_doc.set_part(&"top", &"top.skin-r")
 	site_doc.set_part(&"face", &"face.skin-k")
 	var as_ours: GSAvatar = site_avatars.from_site(site_doc)
 	_check(
-		as_ours != null and site_avatars.schema().validate(as_ours).ok and as_ours.part_in(&"skin") == &"skin_c",
+		as_ours != null and site_avatars.schema().validate(as_ours).ok and as_ours.part_in(&"skin") == &"skin_r",
 		"a member's site avatar becomes this game's, and its schema accepts it",
 		str(as_ours.to_dict()) if as_ours != null else "null"
 	)
 	var unknown_skin := GSAvatar.make(&"builtin")
-	unknown_skin.set_part(&"top", &"top.skin-r")
-	unknown_skin.set_part(&"face", &"face.skin-r")
+	unknown_skin.set_part(&"top", &"top.skin-z")
+	unknown_skin.set_part(&"face", &"face.skin-z")
 	var not_site := GSAvatar.make(&"elsewhere")
 	not_site.set_part(&"top", &"top.skin-c")
 	_check(

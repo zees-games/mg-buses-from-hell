@@ -7,9 +7,9 @@ func _test_who_somebody_is_crosses() -> void:
 	_section("who somebody is crosses, and is what is drawn")
 
 	_check(
-		BfhAvatars.SKINS.size() == BfhFigure.RUNNER_ATLASES.size(),
+		BfhAvatars.SKINS.size() == BfhAvatars.SKIN_ATLASES.size() and BfhAvatars.SKIN_ATLASES.slice(0, BfhAvatars.STOCK_COUNT) == BfhFigure.RUNNER_ATLASES,
 		"there is one skin per runner atlas, so a skin index is an atlas index",
-		"%d skins, %d atlases" % [BfhAvatars.SKINS.size(), BfhFigure.RUNNER_ATLASES.size()]
+		"%d skins, %d atlases" % [BfhAvatars.SKINS.size(), BfhAvatars.SKIN_ATLASES.size()]
 	)
 
 	# What the module hands the bridge: the platform's answer, as a fixed face chosen to be
@@ -45,7 +45,7 @@ func _test_who_somebody_is_crosses() -> void:
 		"a runner seated with a face arrives wearing it"
 	)
 	_check(
-		theirs.figure != null and theirs.figure.atlas == str(BfhFigure.RUNNER_ATLASES[chosen[0]]),
+		theirs.figure != null and theirs.figure.atlas == str(BfhAvatars.SKIN_ATLASES[chosen[0]]),
 		"and is drawn in it, not in the one their id hashes to",
 		theirs.figure.atlas.get_file() if theirs.figure != null else "no figure"
 	)
@@ -67,7 +67,7 @@ func _test_who_somebody_is_crosses() -> void:
 		theirs.display_name
 	)
 	_check(
-		theirs.figure != null and theirs.figure.atlas == str(BfhFigure.RUNNER_ATLASES[later]),
+		theirs.figure != null and theirs.figure.atlas == str(BfhAvatars.SKIN_ATLASES[later]),
 		"and a new face is drawn the frame after, without them rejoining",
 		theirs.figure.atlas.get_file() if theirs.figure != null else "-"
 	)
@@ -81,7 +81,7 @@ func _test_who_somebody_is_crosses() -> void:
 	_check(
 		theirs.display_name == "Cydney" and theirs.figure != null
 			and theirs.figure.atlas
-				== str(BfhFigure.RUNNER_ATLASES[BfhAvatars.stock_index(key)]),
+				== str(BfhAvatars.SKIN_ATLASES[BfhAvatars.stock_index(key)]),
 		"a face from another game's schema is the stock person, and the name is kept",
 		theirs.figure.atlas.get_file() if theirs.figure != null else "-"
 	)
