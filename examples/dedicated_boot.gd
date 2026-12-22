@@ -18,7 +18,7 @@ const BfhNetBridge := preload("../game/net/bfh_net_bridge.gd")
 ## Boots a real [GSServer], loads this game into it as a module, and runs the commands an operator
 ## would actually type.
 
-const CHECKS := 180
+const CHECKS := 182
 
 ## Everything this run writes, and it is deleted on the way in and on the way out.
 const SERVER_DIR := "user://bfh_dedicated"
@@ -391,8 +391,8 @@ func _test_the_module_loads() -> void:
 		loaded.ok, "the module loads into the server",
 		loaded.error.message if not loaded.ok else ""
 	)
-
 	var module := _module()
+	_check_platform_reporting(game)
 	_check(game != null and game.progress != null and game.progress.durable_key_fn.is_valid(),
 		"progress is filed under gs-game's stable stats key")
 	_check(module != null, "and the host has it under its name")
@@ -724,3 +724,12 @@ func _test_rotation_file() -> void:
 		vote.call("refresh_maps")
 		director.begin(game.bowl_id)
 	_done()
+
+
+func _check_platform_reporting(game_now: BfhGame) -> void:
+	_check(game_now != null and game_now.match_node.round_ended.get_connections().any(func(c: Dictionary) -> bool: return (c["callable"] as Callable).get_method() == &"_report_round_points"),
+		"a round's end reports the players' app points")
+	var _on := game_now.progress.set_reporting(true)
+	var filed := game_now.progress.achievements.report_to_backbone
+	var _off := game_now.progress.set_reporting(false)
+	_check(filed and not game_now.progress.achievements.report_to_backbone, "stats_report files the achievements too")

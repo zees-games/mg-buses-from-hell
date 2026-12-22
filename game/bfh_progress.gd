@@ -63,6 +63,9 @@ func set_reporting(on: bool) -> GSResult:
 	if stats == null:
 		return GSResult.fail(GSError.CODE_STATE, "There is no stats tracker.")
 
+	if achievements != null:
+		achievements.report_to_backbone = on
+
 	if not on:
 		stats.report_to_backbone = false
 		return GSResult.success(false)

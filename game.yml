@@ -29,4 +29,5 @@ cvars:
   bfh_drivers: "4"
   bfh_bots: "1"
   bfh_round_seconds: "180"
-  stats_report: "0"
+  # 1 files the players' stats with the backbone using the server's own ticket; 0 keeps them here.
+  stats_report: "1"

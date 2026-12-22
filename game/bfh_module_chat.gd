@@ -79,9 +79,20 @@ func _cmd_say(ctx: GSCmdContext) -> void:
 
 	ctx.reply("Said: %s" % text)
 
+## One `round_played` app points event per seated player; nothing without a points config or platform key.
+func _report_round_points(_number: int, _winner: int, _outcome: int) -> void:
+	if not has_method(&"report_points"):
+		return
+	for userid: int in roster.joined:
+		var _r: Variant = call(&"report_points", roster.session_of(userid), "round_played")
+
+
 ## Who somebody is reaches the world: a face as they are seated, the real name and face once dot-
 ## platform has them, and the key (gs-game's stable one) what they keep is filed under.
 func _wire_identity(world: BfhGame) -> void:
+	if world.match_node != null:
+		var _points := world.match_node.round_ended.connect(_report_round_points)
+
 	var link := bridge as BfhNetBridge
 
 	if link != null:
