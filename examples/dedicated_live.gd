@@ -462,9 +462,9 @@ func _test_the_live_tools() -> void:
 	# A blind is a spell: gs-moderation lifts it through the same handler when the time
 	# is up, so what is checked is the flag and not the timer.
 	var _lift := await _run_command_later("blind Runner off")
-	var _spell := await _run_command_later("blind Runner 0.2")
-	_check(bool(runner.get("blinded")), "`blind Runner 0.2` blinds them for a fifth of a second")
-	await get_tree().create_timer(0.4).timeout
+	var _spell := await _run_command_later("blind Runner 2")
+	_check(bool(runner.get("blinded")), "`blind Runner 2` blinds them for two seconds")
+	await _until_seeing(runner)
 	_check(not bool(runner.get("blinded")), "and it lifts on its own when the time is up")
 
 	var lit := await _run_command_later("beacon Runner")
@@ -521,6 +521,14 @@ func _run_and_look(line: String, look: Callable) -> Array:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	return [PackedStringArray(captured), seen]
+
+
+## Waits until [param runner]'s blind has lifted, at most ten seconds. The spell is two seconds long so that a stalled
+## frame on a busy box cannot outlast it before the flag is read.
+func _until_seeing(runner: Object) -> void:
+	var by := Time.get_ticks_msec() + 10000
+	while bool(runner.get("blinded")) and Time.get_ticks_msec() < by:
+		await get_tree().process_frame
 
 
 ## [method _run_command], for a command whose handler is a coroutine — the live tools
