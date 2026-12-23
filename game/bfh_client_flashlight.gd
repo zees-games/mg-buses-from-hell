@@ -14,6 +14,12 @@ var _flash_retain := 0.0
 var _flash_allowed_bowl: StringName = &""
 var _flash_allowed_left := 0.0
 var _flash_allowed := false
+## Player key -> the beam last asked of the crowd, which is told only when it changes.
+var _flash_lit: Dictionary[StringName, bool] = {}
+## This frame's shown beams, a row each.
+var _beam_keys: Array[StringName] = []
+var _beam_origins := PackedVector3Array()
+var _beam_directions := PackedVector3Array()
 
 
 func _process(delta: float) -> void:
@@ -90,6 +96,7 @@ func _present_flashlights(delta: float) -> void:
 		flash_crowd.config = cfg
 		flash_crowd.audio = _flash_audio_ref()
 		add_child(flash_crowd)
+		_flash_lit.clear()
 
 	var own_eye := _eye_is_ours()
 	var lit := player.flashlight and player.health != null and player.health.alive and own_eye
@@ -101,18 +108,41 @@ func _present_flashlights(delta: float) -> void:
 
 	flash_crowd.set_viewer(camera.global_position)
 
-	for key: Variant in game.players:
-		var other: BfhPlayer = game.players[key]
-		var alive := other.health == null or other.health.alive
-		var shown := allowed and other.flashlight and alive and (other != player or not own_eye)
-		flash_crowd.set_lit(key, shown)
-		if shown:
-			flash_crowd.place(key, _beam_origin(other), other.aim_direction())
+	_present_beams(allowed, own_eye)
 
 	_flash_retain -= delta
 	if _flash_retain <= 0.0:
 		_flash_retain = 2.0
 		flash_crowd.retain(game.players.keys())
+		for key: StringName in _flash_lit.keys():
+			if not game.players.has(key):
+				var _gone := _flash_lit.erase(key)
+
+
+## Every beam the crowd draws: switched when it changes, all of them placed in one call where the crowd takes one.
+func _present_beams(allowed: bool, own_eye: bool) -> void:
+	_beam_keys.clear()
+	_beam_origins.clear()
+	_beam_directions.clear()
+	for key: StringName in game.players:
+		var other: BfhPlayer = game.players[key]
+		var alive := other.health == null or other.health.alive
+		var shown := allowed and other.flashlight and alive and (other != player or not own_eye)
+		if not _flash_lit.has(key) or _flash_lit[key] != shown:
+			_flash_lit[key] = shown
+			flash_crowd.set_lit(key, shown)
+		if shown:
+			_beam_keys.append(key)
+			_beam_origins.append(_beam_origin(other))
+			_beam_directions.append(other.aim_direction())
+	if _beam_keys.is_empty():
+		return
+	var ids := flash_crowd.beam_ids(_beam_keys)
+	if ids.size() == _beam_keys.size():
+		flash_crowd.place_beams(ids, _beam_origins, _beam_directions)
+		return
+	for i in _beam_keys.size():
+		flash_crowd.place(_beam_keys[i], _beam_origins[i], _beam_directions[i])
 
 
 ## Our own switch: shown at once, asked of the server (or done here, offline).

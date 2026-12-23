@@ -26,6 +26,8 @@ A runner sprinting into a parked bus is not run over; nor is one running away fr
 
 **Nothing above the roof is hit.** The bus hits whoever is in a generous sphere round its centre, and a sphere round a box wider than it is tall reaches over the top: a runner three crates up was killed by a bus driving along the foot of the stack. The roof is read off the bus's own collider (the art is a truck twice the hull's height, so the picture's number is wrong).
 
+**gs-sim narrows, the script decides.** `GSSimBuses` answers once a tick which runners and props each bus is near; `bfh_game_hazards.gd` still makes every decision, and takes the whole turn with no library, when a game overrides one of `BUS_HOOKS`, or after a bus this tick has hit or broken something.
+
 ## Two sides, and gs-match must be told about both
 
 `BfhGame.sides` is this game's answer to who is on which side, and gs-match's elimination rule counts survivors off its own teams. Keep them in step:

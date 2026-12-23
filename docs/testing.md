@@ -9,6 +9,7 @@
 | `examples/headless_config` | `BfhConfig` through `GSGameConfigBinder`: every field a cvar, strict refusal of an unknown key, the diff, an exported `cfg/game/mg-buses-from-hell/config/game.yml` loading back as defaults, a workbench edit reaching the live config |
 | `examples/headless_workshop` | subscribed maps against a fixture `GSContentIndex`: the accepted kind is listed and playable in solo (ballot, map menu rows) as `Name [Pack]`, an unaccepted `map_kind` or a missing document is not, an online session lists none, the game's own ids win |
 | `examples/dedicated` | as a server: the console, the live moderation tools, identity admission, and the source check for self-preloading messages |
+| `examples/headless_native_buses` | a bot match with the buses turned from gs-sim scans (`bfh_game_scan.gd`): the scans are made and leave out no pair the script accepts; with no library the script takes every turn |
 
 ## Rules the suites follow
 

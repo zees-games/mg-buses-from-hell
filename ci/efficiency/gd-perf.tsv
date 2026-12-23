@@ -106,7 +106,6 @@ game/bfh_game.gd::change_bowl_now::alloc	1
 game/bfh_game.gd::change_bowl_now::string_build	1
 game/bfh_game.gd::simulate::dynamic_call	1
 game/bfh_game_hazards.gd::<members>::untyped_array	4
-game/bfh_game_hazards.gd::_break_props_under::emit_in_loop	1
 game/bfh_game_hazards.gd::_bus_hit::alloc	1
 game/bfh_game_hazards.gd::_roof_of::node_lookup	1
 game/bfh_game_hazards.gd::_unstick::alloc	4
@@ -153,7 +152,6 @@ game/bfh_game_rotation.gd::workshop_bowls::alloc	3
 game/bfh_game_rotation.gd::workshop_bowls::dynamic_call	2
 game/bfh_game_rotation.gd::workshop_bowls::string_build	2
 game/bfh_hammer.gd::describe::untyped_array	1
-game/bfh_hud.gd::_follow::dynamic_call	2
 game/bfh_hud.gd::_process::string_build	1
 game/bfh_hud.gd::_watching_cached::dynamic_call	1
 game/bfh_hud.gd::_watching_cached::untyped_var	1
@@ -203,7 +201,6 @@ game/bfh_module_chat.gd::_cmd_say::dynamic_call	2
 game/bfh_module_chat.gd::_cmd_say::string_build	1
 game/bfh_module_chat.gd::_cmd_stats::string_build	1
 game/bfh_module_chat.gd::_platform_player::dynamic_call	2
-game/bfh_player.gd::_runner_atlas::string_build	1
 game/bfh_player.gd::describe::untyped_array	1
 game/bfh_player.gd::present_body::alloc	1
 game/bfh_progress.gd::<members>::untyped_array	4

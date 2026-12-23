@@ -41,56 +41,67 @@ var loading_fn: Callable = Callable()
 ## Whether this instance decides anything. A client sets this false.
 @export var authoritative: bool = true
 
-## A bus that touched somebody, and what that costs them.
+## A bus that touched somebody, and what that costs them. `bfh_game_scan.gd` asks gs-sim who is near first; this is the spec.
 func _check_bus_impacts(delta: float) -> void:
 	for instance_id in _bus_ids:
-		var bus := vehicles.get_vehicle(instance_id)
-		if bus == null or not bus.is_alive():
+		_bus_turn(instance_id, delta)
+
+## One bus's whole turn: who and what it drove into, and whether it is stuck or on its roof.
+func _bus_turn(instance_id: int, delta: float) -> void:
+	var bus := vehicles.get_vehicle(instance_id)
+	if bus == null or not bus.is_alive():
+		return
+	var body := bus.body()
+	if body == null:
+		return
+
+	var bus_velocity := bus.velocity()
+	var driver_id := driver_of(instance_id)
+	_hit_runners(body, bus_velocity, driver_id)
+	_break_props_under(bus, bus_velocity.length(), driver_id)
+	_unstick(bus, driver_id, delta)
+	_upright(bus, delta)
+
+## Every runner against one bus, or only those listed after [param after].
+func _hit_runners(body: Node3D, bus_velocity: Vector3, by: StringName, after: StringName = &"") -> void:
+	var roof := _roof_of(body)
+	var waiting := after != &""
+	for id: StringName in players:
+		if waiting:
+			waiting = id != after
 			continue
+		var _hit := _touch(id, body, roof, bus_velocity, by)
 
-		var body := bus.body()
-		if body == null:
-			continue
+## One player against one bus; true when it hit them.
+func _touch(id: StringName, body: Node3D, roof: float, bus_velocity: Vector3, by: StringName) -> bool:
+	var player: BfhPlayer = players[id]
 
-		var bus_velocity := bus.velocity()
-		var driver_id := driver_of(instance_id)
-		var roof := _roof_of(body)
+	if player.riding or player.health == null or not player.health.alive:
+		return false
+	if int(sides.get(id, 0)) == TEAM_DRIVERS:
+		return false
 
-		for id: StringName in players:
-			var player: BfhPlayer = players[id]
+	var offset := player.global_position - body.global_position
+	# A crude bound rather than a physics contact: the bus is a 2.5 x 2.6 x 9 box and this is the
+	# sphere around it. Deliberately generous, because a miss that should have been a hit is the
+	# complaint this game would actually get, and a hit is checked against closing speed anyway.
+	if offset.length() > BUS_REACH:
+		return false
 
-			if player.riding or player.health == null or not player.health.alive:
-				continue
-			if int(sides.get(id, 0)) == TEAM_DRIVERS:
-				continue
+	# [b]And nothing above the roof, which the sphere cannot tell.[/b] A sphere round a box that is
+	# wider than it is tall reaches over the top of it: a runner standing three crates up, with a bus
+	# driving past the foot of the stack, was 3.2 m from its centre and killed — by a vehicle whose.
+	if player.global_position.y > roof + BUS_ROOF_MARGIN:
+		return false
 
-			var offset := player.global_position - body.global_position
-			# A crude bound rather than a physics contact: the bus is a 2.5 x 2.6 x 9 box and this is the
-			# sphere around it. Deliberately generous, because a miss that should have been a hit is the
-			# complaint this game would actually get, and a hit is checked against closing speed anyway.
-			if offset.length() > 4.2:
-				continue
+	# [b]Along the offset, not against it.[/b] `offset` runs from the bus to the player, so a bus
+	# moving toward them has a POSITIVE component along it.
+	var closing := (bus_velocity - player.controller.state.velocity).dot(offset.normalized())
+	if closing < 1.0:
+		return false
 
-			# [b]And nothing above the roof, which the sphere cannot tell.[/b] A sphere round a box that is
-			# wider than it is tall reaches over the top of it: a runner standing three crates up, with a bus
-			# driving past the foot of the stack, was 3.2 m from its centre and killed — by a vehicle whose.
-			if player.global_position.y > roof + BUS_ROOF_MARGIN:
-				continue
-
-			# [b]Along the offset, not against it.[/b] `offset` runs from the bus to the player, so a bus
-			# moving toward them has a POSITIVE component along it.
-			var closing := (bus_velocity - player.controller.state.velocity).dot(
-				offset.normalized()
-			)
-
-			if closing < 1.0:
-				continue
-
-			_bus_hit(player, driver_id, closing, offset)
-
-		_break_props_under(bus, bus_velocity.length(), driver_id)
-		_unstick(bus, driver_id, delta)
-		_upright(bus, delta)
+	_bus_hit(player, by, closing, offset)
+	return true
 
 ## The top of a bus's hull in world height, from its own collider.
 func _roof_of(body: Node3D) -> float:
@@ -103,6 +114,11 @@ func _roof_of(body: Node3D) -> float:
 ## How far above the roof a runner's feet can be and still be hit: a bus bouncing on
 ## its springs, and a runner a few centimetres off the crate they are running across.
 const BUS_ROOF_MARGIN := 0.25
+
+## How near a bus's centre a runner is touched, how far above or below it a prop is, and the speed it breaks one at.
+const BUS_REACH := 4.2
+const BUS_HALF_HEIGHT := 2.5
+const BUS_BREAK_SPEED := 4.0
 
 ## Whether [param player] is behind a loading cover and so may not be hurt. Only the two
 ## hazards (a bus, a barrel's blast) ask; an admin's slay or slap goes straight to gs-combat.
@@ -141,34 +157,35 @@ func _bus_hit(player: BfhPlayer, by: StringName, closing: float, offset: Vector3
 	player.controller.state.velocity += offset.normalized() * closing * 0.6
 
 func _break_props_under(bus: GSVehicleInstance, speed: float, by: StringName) -> void:
-	if speed < 4.0 or prop_damage == null:
+	if speed < BUS_BREAK_SPEED or prop_damage == null:
 		return
+	var into_bus := bus.body().global_transform.affine_inverse()
+	for prop in props.live_props():
+		var _broke := _strike(prop, into_bus, speed, by)
 
-	var body := bus.body()
-	var into_bus := body.global_transform.affine_inverse()
+## Whether [param prop] stands inside the bus's box.
+func _is_under(prop: GSPropInstance, into_bus: Transform3D) -> bool:
+	if not prop.is_alive():
+		return false
+	var prop_body := prop.body()
+	if prop_body == null:
+		return false
 
-	for prop in props.all_props():
-		if not prop.is_alive():
-			continue
+	var local := into_bus * prop_body.global_position
+	if absf(local.x) > BUS_HALF_WIDTH or absf(local.z) > BUS_HALF_LENGTH:
+		return false
+	# Vertically too, or a bus passing under a ledge takes out whatever is standing
+	# on top of it.
+	return absf(local.y) <= BUS_HALF_HEIGHT
 
-		var prop_body := prop.body()
-		if prop_body == null:
-			continue
-
-		var local := into_bus * prop_body.global_position
-
-		if absf(local.x) > BUS_HALF_WIDTH or absf(local.z) > BUS_HALF_LENGTH:
-			continue
-
-		# Vertically too, or a bus passing under a ledge takes out whatever is standing
-		# on top of it.
-		if absf(local.y) > 2.5:
-			continue
-
-		# Before the impact, which may break it: whoever put this crate here is credited
-		# with the bus finding it, whether or not it survives the finding.
-		bus_struck.emit(prop.instance_id, by)
-		prop_damage.impact(prop.instance_id, speed, by)
+## One prop against one bus at [param speed]; true when it broke.
+func _strike(prop: GSPropInstance, into_bus: Transform3D, speed: float, by: StringName) -> bool:
+	if not _is_under(prop, into_bus):
+		return false
+	# Before the impact, which may break it: whoever put this crate here is credited
+	# with the bus finding it, whether or not it survives the finding.
+	bus_struck.emit(prop.instance_id, by)
+	return prop_damage.impact(prop.instance_id, speed, by)
 
 ## Instance ids that have hopped in this stuck spell; forgotten once the bus moves.
 var _bus_hopped: Dictionary = {}
@@ -181,13 +198,8 @@ func _clear_props_under(bus: GSVehicleInstance, by: StringName) -> void:
 	if prop_damage == null:
 		return
 	var into_bus := bus.body().global_transform.affine_inverse()
-	for prop in props.all_props():
-		if not prop.is_alive() or prop.body() == null:
-			continue
-		var local := into_bus * prop.body().global_position
-		if absf(local.x) > BUS_HALF_WIDTH or absf(local.z) > BUS_HALF_LENGTH:
-			continue
-		if absf(local.y) > 2.5:
+	for prop in props.live_props():
+		if not _is_under(prop, into_bus):
 			continue
 		bus_struck.emit(prop.instance_id, by)
 		prop_damage.break_now(prop.instance_id, by)
@@ -196,7 +208,7 @@ func block_positions() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	if props == null:
 		return out
-	for prop in props.all_props():
+	for prop in props.live_props():
 		if prop.def.id == &"block" and prop.body() != null:
 			out.append(prop.body().global_position)
 	return out
