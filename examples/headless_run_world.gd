@@ -164,6 +164,15 @@ func _test_the_map_menu() -> void:
 	_done()
 
 
+## Whether the committed floor file names [param addon] (it lowers only those), or cannot be read.
+func _floor_file_lowers(addon: String) -> bool:
+	var path := "res://" + GSAddonApi.FLOOR_FILE
+	if not FileAccess.file_exists(path):
+		return false
+	var floors := GSAddonApi.parse(FileAccess.get_file_as_string(path), GSAddonApi.FLOOR_FILE)
+	return not floors.ok or (floors.value as Dictionary).has(addon)
+
+
 ## An administrator's blind and beacon, as a client draws them.
 func _test_blind_and_beacon_drawn() -> void:
 	print("blind and beacon, as a client draws them")
@@ -243,7 +252,7 @@ func _test_blind_and_beacon_drawn() -> void:
 	# A pack naming these classes needs gs-ui 4 in the derived requires.json; nothing may lower it.
 	var asks := GSAddonApi.derive()
 	_check(
-		int(asks.get("gs_ui", 0)) >= 4 and not FileAccess.file_exists("res://" + GSAddonApi.FLOOR_FILE),
+		int(asks.get("gs_ui", 0)) >= 4 and not _floor_file_lowers("gs_ui"),
 		"the pack asks a shell for gs-ui level 4, the glance pieces",
 		str(asks.get("gs_ui"))
 	)

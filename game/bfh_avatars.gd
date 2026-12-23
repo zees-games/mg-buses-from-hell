@@ -3,6 +3,8 @@ extends RefCounted
 ## What a player looks like, as a gs-user-avatar document: the schema, the stock avatar a player
 ## without one of their own wears, and which skin a document asks for.
 
+const BfhPaths := preload("bfh_paths.gd")
+
 const SCHEMA_ID := &"bfh_people"
 
 const SLOT_SKIN := &"skin"
@@ -19,25 +21,25 @@ const SKINS: Array[StringName] = [
 const STOCK_COUNT := 6
 
 ## The atlas of each of [constant SKINS], in the same order.
-const SKIN_ATLASES: Array[String] = [
-	"res://assets/kenney/characters/Textures/texture-a.png",
-	"res://assets/kenney/characters/Textures/texture-b.png",
-	"res://assets/kenney/characters/Textures/texture-c.png",
-	"res://assets/kenney/characters/Textures/texture-e.png",
-	"res://assets/kenney/characters/Textures/texture-f.png",
-	"res://assets/kenney/characters/Textures/texture-k.png",
-	"res://assets/kenney/characters/Textures/texture-d.png",
-	"res://assets/kenney/characters/Textures/texture-g.png",
-	"res://assets/kenney/characters/Textures/texture-h.png",
-	"res://assets/kenney/characters/Textures/texture-i.png",
-	"res://assets/kenney/characters/Textures/texture-j.png",
-	"res://assets/kenney/characters/Textures/texture-l.png",
-	"res://assets/kenney/characters/Textures/texture-m.png",
-	"res://assets/kenney/characters/Textures/texture-n.png",
-	"res://assets/kenney/characters/Textures/texture-o.png",
-	"res://assets/kenney/characters/Textures/texture-p.png",
-	"res://assets/kenney/characters/Textures/texture-q.png",
-	"res://assets/kenney/characters/Textures/texture-r.png",
+static var SKIN_ATLASES: Array[String] = [
+	BfhPaths.rebase("res://assets/kenney/characters/Textures/texture-a.png"),
+	BfhPaths.rebase("res://assets/kenney/characters/Textures/texture-b.png"),
+	BfhPaths.rebase("res://assets/kenney/characters/Textures/texture-c.png"),
+	BfhPaths.rebase("res://assets/kenney/characters/Textures/texture-e.png"),
+	BfhPaths.rebase("res://assets/kenney/characters/Textures/texture-f.png"),
+	BfhPaths.rebase("res://assets/kenney/characters/Textures/texture-k.png"),
+	BfhPaths.rebase("res://assets/kenney/characters/Textures/texture-d.png"),
+	BfhPaths.rebase("res://assets/kenney/characters/Textures/texture-g.png"),
+	BfhPaths.rebase("res://assets/kenney/characters/Textures/texture-h.png"),
+	BfhPaths.rebase("res://assets/kenney/characters/Textures/texture-i.png"),
+	BfhPaths.rebase("res://assets/kenney/characters/Textures/texture-j.png"),
+	BfhPaths.rebase("res://assets/kenney/characters/Textures/texture-l.png"),
+	BfhPaths.rebase("res://assets/kenney/characters/Textures/texture-m.png"),
+	BfhPaths.rebase("res://assets/kenney/characters/Textures/texture-n.png"),
+	BfhPaths.rebase("res://assets/kenney/characters/Textures/texture-o.png"),
+	BfhPaths.rebase("res://assets/kenney/characters/Textures/texture-p.png"),
+	BfhPaths.rebase("res://assets/kenney/characters/Textures/texture-q.png"),
+	BfhPaths.rebase("res://assets/kenney/characters/Textures/texture-r.png"),
 ]
 
 

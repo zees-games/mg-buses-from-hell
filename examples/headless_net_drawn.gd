@@ -130,6 +130,7 @@ func _test_somebody_else_is_drawn() -> void:
 	# the nearest runner, and a runner thrown part-way through is a corner in the path that drawing a
 	# snapshot apart rounds off: this measures a steady run, so nothing drives at it.
 	var parked := _park_the_bot_drivers()
+	var held: bool = await _hold_the_interpolation_buffer(mine)
 
 	# Somewhere a person can run in a straight line: the most open floor in the bowl, asked of the
 	# arena, with the run's 6.4 m inside the clear circle (yaw 90 runs toward -x, so the start is 3 m
@@ -154,7 +155,8 @@ func _test_somebody_else_is_drawn() -> void:
 
 	# Smoothness: at a steady running speed each frame should advance the body by about the same
 	# distance.
-	_check_even_step(drawn)
+	_check_even_step(drawn, held)
+	_client_net.config.adaptive_interpolation = true
 
 	_check(
 		theirs != null and theirs.figure != null
@@ -221,6 +223,20 @@ func _check_other_is_drawn(mine: BfhPlayer, theirs: BfhPlayer, other: BfhPlayer,
 	)
 	_check(shown == 1, "so exactly one body is drawn on this client", "%d" % shown)
 
+
+
+## The interpolation buffer sizes itself from wall-clock arrival jitter and eases on real frame time, but this suite steps its
+## ticks by hand: after a hitch on a loaded box it grows inside the measured run, the first frame of a tick takes the whole
+## growth and all but stands. Holds the buffer's target and steps until the drawn buffer is on it; false if it never settles.
+func _hold_the_interpolation_buffer(mine: BfhPlayer) -> bool:
+	_client_net.config.adaptive_interpolation = false
+	for _i in range(600):
+		var before := _client_net.interpolator.delay_ticks()
+		await _step()
+		var _shown := BfhClient.present_frame(_client_net, _client_game, mine, 1.0 / 240.0, 0.0)
+		if is_equal_approx(_client_net.interpolator.delay_ticks(), before):
+			return true
+	return false
 
 
 ## Bot drivers out of their buses; the entries put them back.
@@ -291,7 +307,7 @@ func _check_drawn_on_the_path(drawn: Array[Vector3], server_track: Array[Vector3
 
 
 ## At a steady running speed each frame advances the body by about the same distance.
-func _check_even_step(drawn: Array[Vector3]) -> void:
+func _check_even_step(drawn: Array[Vector3], held: bool) -> void:
 	var steps := PackedFloat32Array()
 	for j in range(1, drawn.size()):
 		steps.append(drawn[j].distance_to(drawn[j - 1]))
@@ -306,9 +322,10 @@ func _check_even_step(drawn: Array[Vector3]) -> void:
 	mean /= float(maxi(steps.size(), 1))
 
 	_check(
-		mean > 0.001 and largest < mean * 1.5 and smallest > mean * 0.5,
+		held and mean > 0.001 and largest < mean * 1.5 and smallest > mean * 0.5,
 		"and it moves by an even step on every frame, not in snapshot-sized jumps",
-		"per frame %.4f m mean, %.4f..%.4f" % [mean, smallest, largest]
+		"per frame %.4f m mean, %.4f..%.4f, buffer %.2f ticks%s" % [mean, smallest, largest,
+			_client_net.interpolator.delay_ticks(), "" if held else ", never settled"]
 	)
 
 
