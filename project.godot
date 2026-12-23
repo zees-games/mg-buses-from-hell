@@ -12,6 +12,7 @@ config_version=5
 
 config/name="Buses From Hell"
 run/main_scene="res://game/bfh.tscn"
+run/main_scene.template="res://addons/gs_menu/launch/gs_native_start.tscn"
 config/features=PackedStringArray("4.7")
 config/icon="res://branding/icon.png"
 config/windows_native_icon="res://branding/icon.ico"
