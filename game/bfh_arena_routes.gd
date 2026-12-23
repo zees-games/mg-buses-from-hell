@@ -170,6 +170,8 @@ const RAMP_TURN_NEAREST := 5.0
 ## The clear floor round [param at], in metres: to the nearest obstacle's surface, the
 ## ramp's slab, the deck's face or the wall, whichever is closest.
 func floor_clear_at(at: Vector3) -> float:
+	if _has_roads():
+		return _roads.call(&"clear_at", at) # perf-lint: allow dynamic_call one per question, for a loop over the obstacles
 	var nearest := radius - Vector2(at.x, at.z).length()
 	for i in range(_obstacles.size()):
 		var axis := Vector2(at.x - _obstacles[i].x, at.z - _obstacles[i].z).length()
@@ -197,9 +199,58 @@ func ramp_turn_point() -> Vector3:
 		out += 0.5
 	return best
 
+## What a game may override that gs-sim's `GSSimBusRoads` would step around.
+const ROADS_HOOKS: PackedStringArray = [
+	"_round_the_obstacles", "_beside", "_clearance", "_room_at", "floor_clear_at", "_to_box", "ramp_foot",
+]
+
+## Off asks the script every time.
+var native_roads := true
+
+var _roads: RefCounted = null
+var _roads_asked := false
+## The bowl the library holds: obstacles, whether the ramp is up, radius. No obstacles held is -1.
+var _roads_count := -1
+var _roads_ramp := false
+var _roads_radius := 0.0
+
+## Whether the library answers for this bowl as it stands now; hands it the bowl again when that changed.
+func _has_roads() -> bool:
+	if not native_roads:
+		return false
+	if not _roads_asked:
+		_roads_asked = true
+		if GSSim.has(&"bus_roads") and not GSNativeHooks.overridden(self, _shipped_script(), ROADS_HOOKS, "bus roads"):
+			_roads = ClassDB.instantiate(GSSim.MODULES.get(&"bus_roads", &""))  # perf-lint: allow dynamic_call made once; MODULES.get keeps an older gs-sim parsing
+	if _roads == null:
+		return false
+	if _roads_count != _obstacles.size() or _roads_ramp != (_ramp != null) or _roads_radius != radius:
+		_hold_roads()
+	return true
+
+func _hold_roads() -> void:
+	_roads_count = _obstacles.size()
+	_roads_ramp = _ramp != null
+	_roads_radius = radius
+	var deck_z := -(radius - LEDGE_DEPTH)
+	var boxes := PackedFloat64Array()
+	if _roads_ramp:
+		boxes.append_array([-RAMP_WIDTH * 0.5, RAMP_WIDTH * 0.5, deck_z, ramp_foot().z]) # perf-lint: allow alloc only when the bowl changed
+	boxes.append_array([-LEDGE_WIDTH * 0.5, LEDGE_WIDTH * 0.5, -radius, deck_z]) # perf-lint: allow alloc only when the bowl changed
+	var _held: int = _roads.call(&"set_bowl", _obstacles, _obstacle_radii, radius, boxes) # perf-lint: allow dynamic_call only when the bowl changed
+
+## `bfh_arena.gd`, the last arena script this repository ships, from the chain of the one that runs.
+func _shipped_script() -> Script:
+	var at: Script = get_script()
+	while at.get_base_script() != null and at.resource_path.get_file() != "bfh_arena.gd":
+		at = at.get_base_script()
+	return at
+
 func _round_the_obstacles(from: Vector3, target: Vector3) -> Vector3:
 	if _obstacles.is_empty():
 		return target
+	if _has_roads():
+		return _roads.call(&"round", from, target, steer_clearance) # perf-lint: allow dynamic_call one per question, for a loop over the obstacles
 
 	var line := target - from
 	line.y = 0.0

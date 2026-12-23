@@ -82,6 +82,7 @@ func _clear() -> void:
 	_obstacles = PackedVector3Array()
 	_obstacle_radii = PackedFloat32Array()
 	_route = null
+	_roads_count = -1
 	_stack_count = 0
 	_tank_end = 0
 	_north_end = 0

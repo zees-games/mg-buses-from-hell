@@ -19,6 +19,17 @@ var _origin := Vector2.ZERO
 var _clearance := 0.0
 var _size := 0
 
+## What a script extending this one may override that gs-sim's `GSSimBusStreets` would step around.
+const STREET_HOOKS: PackedStringArray = [
+	"_clear", "_farthest_from_origin", "_segment_hits_rect", "_cell_of", "_centre", "_open_near",
+]
+
+## Off lays and plans in script; read when the grid is laid.
+var native_streets := true
+
+## Holds the same grid, or null: the script answers.
+var _streets: RefCounted = null
+
 
 ## Lays the grid over a bowl of [param radius] with [param obstacles] (axis and
 ## [param radii]) and [param slabs] (the ramp's and the deck's, in plan), for a
@@ -42,6 +53,13 @@ func build(radius: float, obstacles: PackedVector3Array, radii: PackedFloat32Arr
 	_grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	_grid.update()
 
+	_streets = _native_streets()
+	if _streets != null:
+		var runs: PackedInt32Array = _streets.call(&"lay", radius, obstacles, radii, slabs, clearance, CELL) # perf-lint: allow dynamic_call once a grid
+		for at in range(0, runs.size(), 3):
+			_grid.fill_solid_region(Rect2i(runs[at], runs[at + 1], 1, runs[at + 2]))
+		return
+
 	# The wall and the slab first, then every obstacle over its own bounding box only.
 	for ix in range(_size):
 		for iy in range(_size):
@@ -62,11 +80,29 @@ func build(radius: float, obstacles: PackedVector3Array, radii: PackedFloat32Arr
 					_grid.set_point_solid(Vector2i(ix, iy), true)
 
 
+func _native_streets() -> RefCounted:
+	if not native_streets or not GSSim.has(&"bus_streets"):
+		return null
+	var stock: Script = get_script()
+	while stock.get_base_script() != null and stock.resource_path.get_file() != "bfh_route.gd":
+		stock = stock.get_base_script()
+	if GSNativeHooks.overridden(self, stock, STREET_HOOKS, "bus streets"):
+		return null
+	return ClassDB.instantiate(GSSim.MODULES.get(&"bus_streets", &""))  # perf-lint: allow dynamic_call once a grid; MODULES.get keeps an older gs-sim parsing
+
+
 ## Waypoints from [param from] to [param to], not including [param from], or empty when the
 ## straight line between them is already clear (or no way was found: the caller drives at
 ## the target and the stuck rule is what is left, as before).
 func plan(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var out := PackedVector3Array()
+	if _streets != null:
+		var ends: PackedInt32Array = _streets.call(&"ends", from, to, SEARCH) # perf-lint: allow dynamic_call one a plan
+		if ends.is_empty():
+			return out
+		var path := _grid.get_id_path(Vector2i(ends[0], ends[1]), Vector2i(ends[2], ends[3]))
+		return _streets.call(&"pull", from, to, path) # perf-lint: allow dynamic_call one a plan
+
 	if _size == 0 or _clear(Vector2(from.x, from.z), Vector2(to.x, to.z)):
 		return out
 

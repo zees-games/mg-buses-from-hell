@@ -28,6 +28,8 @@ A runner sprinting into a parked bus is not run over; nor is one running away fr
 
 **gs-sim narrows, the script decides.** `GSSimBuses` answers once a tick which runners and props each bus is near; `bfh_game_hazards.gd` still makes every decision, and takes the whole turn with no library, when a game overrides one of `BUS_HOOKS`, or after a bus this tick has hit or broken something.
 
+**The bots' searches are gs-sim's, to the bit.** `GSSimBusRoads` (`_round_the_obstacles`, `floor_clear_at`), `GSSimBusStreets` (`bfh_route.gd`; the path search stays the engine's `AStarGrid2D`) and `GSSimBusLookout` (`bfh_game_lookout.gd`: the block ahead, the nearest runner) give the script's own answer. The script runs with no library or when a game overrides one of `ROADS_HOOKS`, `STREET_HOOKS` or `LOOKOUT_HOOKS`.
+
 ## Two sides, and gs-match must be told about both
 
 `BfhGame.sides` is this game's answer to who is on which side, and gs-match's elimination rule counts survivors off its own teams. Keep them in step:

@@ -1,4 +1,4 @@
-extends "bfh_game_scan.gd"
+extends "bfh_game_lookout.gd"
 ## The bowl's loose toys: built from the arena's ring, pushed by the people who walk into them.
 
 ## gs-props' `sv_toys*`, bound by the module (REPLICATED) and followed by a client.
