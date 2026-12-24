@@ -315,6 +315,7 @@ func _build_progress() -> void:
 
 # --- The round
 
+# hot-script: runs once, when the match starts
 func start() -> void:
 	if not authoritative:
 		return
@@ -709,6 +710,7 @@ func workbench_change_map(id: String) -> GSResult:
 
 ## The bowl this session was asked to open on (the start menu, a "Play map" link), or empty. By path:
 ## a GameSpice Game without the reader asks for none.
+# hot-script: read when a session opens, never per tick
 static func asked_start_map() -> StringName:
 	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
 	return load(path).start_map() if ResourceLoader.exists(path) else &""
