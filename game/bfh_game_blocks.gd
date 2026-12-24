@@ -8,9 +8,12 @@ const BUS_HALF_WIDTH := 1.5
 const BUS_HALF_LENGTH := 3.2
 
 
+const NO_BLOCKS: Array[Vector3] = []
+
+
 ## Overridden by the game: where the concrete blocks lie. A bus cannot break one and can climb onto one.
 func block_positions() -> Array[Vector3]:
-	return []
+	return NO_BLOCKS
 
 
 ## How far ahead a bot looks for a block (more at speed: a bus doing 14 m/s needs the room), the
@@ -23,8 +26,8 @@ const BLOCK_SPEED_BASE := 4.0
 const BLOCK_SPEED_PER_M := 0.8
 
 
-## Bus instance id -> `{block, sign}`: the side of a block a bot has chosen to pass on.
-var _bus_block_side: Dictionary = {}
+## Bus instance id -> the block a bot is passing (xyz) and the side it chose (w: -1 left, 1 right).
+var _bus_block_side: Dictionary[int, Vector4] = {}
 
 
 ## [param aim] (on the way to [param goal]) swung round the nearest block lying across the bus's way, or [param aim] itself, and slows the bot's driver for it.
@@ -48,13 +51,13 @@ func _round_the_blocks(player: BfhPlayer, bus: GSVehicleInstance, aim: Vector3, 
 	# The side nearer the aim when the block is first met, and the same side after: the aim moves as
 	# the bus turns, and a bus swung back and forth between the two sides drives along the block.
 	var room := BUS_HALF_WIDTH + BLOCK_ROOM + 1.0
-	var held: Dictionary = _bus_block_side.get(bus.instance_id, {})
-	var side_sign := float(held.get("sign", 0.0))
-	if held.is_empty() or Vector3(held["block"]).distance_to(nearest) > 1.0:
+	var held: Vector4 = _bus_block_side.get(bus.instance_id, Vector4.ZERO)
+	var side_sign := held.w
+	if side_sign == 0.0 or Vector3(held.x, held.y, held.z).distance_to(nearest) > 1.0:
 		var left := nearest - right * room
 		var right_of := nearest + right * room
 		side_sign = -1.0 if left.distance_squared_to(aim) < right_of.distance_squared_to(aim) else 1.0
-		_bus_block_side[bus.instance_id] = {"block": nearest, "sign": side_sign}
+		_bus_block_side[bus.instance_id] = Vector4(nearest.x, nearest.y, nearest.z, side_sign)
 	var detour := nearest + right * room * side_sign
 	detour.y = aim.y
 	return detour

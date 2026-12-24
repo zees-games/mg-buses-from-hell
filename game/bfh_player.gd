@@ -28,6 +28,12 @@ const BfhFigure := preload("bfh_figure.gd")
 const BfhAvatars := preload("bfh_avatars.gd")
 const BfhHammer := preload("bfh_hammer.gd")
 
+const ROSTER_WALK := "res://addons/gs_player_controller/fp/nodes/gs_fps_roster_walk.gd"
+
+## gs-player-controller's roster walk (its API 79), one for all players, while `native_walk` is on. Null on an older addon.
+static var walk: RefCounted = null
+static var _walk_looked := false
+
 ## One person in the bowl: their movement, their view, their health, and their hammer.
 
 # No `const CHANNEL`.
@@ -200,10 +206,23 @@ func simulate(tick: int, delta: float) -> void:
 	if riding:
 		return
 
-	controller.simulate_tick(tick, delta)
+	step_controller(tick, delta)
 
 	if hammer != null:
 		hammer.advance(delta)
+
+
+## The controller's tick on the server: through [member walk] when the addon has it. A client's replay calls the controller.
+func step_controller(tick: int, delta: float) -> void:
+	var walking := config != null and config.native_walk
+	if walking and not _walk_looked:
+		_walk_looked = true
+		if ResourceLoader.exists(ROSTER_WALK):
+			walk = (load(ROSTER_WALK) as GDScript).new()
+	if walk == null or not walking:
+		controller.simulate_tick(tick, delta)
+		return
+	var _walked: bool = walk.call(&"tick", controller, tick, delta)  # perf-lint: allow dynamic_call an addon script older pins lack
 
 
 ## What [GSPropCarry] may be overridden in that a remembered floor would step around.
