@@ -14,11 +14,25 @@
 		{"id": "bfh_hill_town", "name": "Hill Town"},
 		{"id": "bfh_suburb", "name": "The Suburbs"}
 	],
+	"modes": [
+		{"id": "rounds", "name": "Buses against runners", "detail": "A few players drive the buses. Everybody else is on foot and has to outlive the clock."}
+	],
 	"options": [
 		{"key": "bot_difficulty", "label": "Bot difficulty", "type": "choice", "default": "medium", "choices": [{"value": "easy", "label": "Easy"}, {"value": "medium", "label": "Medium"}, {"value": "hard", "label": "Hard"}, {"value": "nightmare", "label": "Nightmare"}]},
 		{"key": "bfh_round_seconds", "label": "Round length (seconds)", "type": "int", "default": 180, "min": 10, "max": 900, "step": 5},
 		{"key": "bfh_warmup_seconds", "label": "Warmup (seconds)", "type": "int", "default": 10, "min": 0, "max": 300, "step": 1},
+		{"key": "bfh_intermission_seconds", "label": "Break between rounds (seconds)", "type": "int", "default": 8, "min": 0, "max": 60, "step": 1},
 		{"key": "bfh_rounds_before_swap", "label": "Rounds before sides swap", "type": "int", "default": 3, "min": 0, "max": 50, "step": 1},
-		{"key": "bfh_runner_health", "label": "Runner health", "type": "int", "default": 100, "min": 1, "max": 400, "step": 1}
+		{"key": "bfh_driver_count", "label": "Bus drivers", "type": "int", "default": 4, "min": 1, "max": 8, "step": 1, "only": "solo"},
+		{"key": "bfh_drivers", "label": "Bus drivers", "type": "int", "default": 4, "min": 1, "max": 8, "step": 1, "only": "host"},
+		{"key": "bfh_runner_health", "label": "Runner health", "type": "int", "default": 100, "min": 1, "max": 400, "step": 1},
+		{"key": "bfh_runner_speed", "label": "Runner speed (metres a second)", "type": "float", "default": 6.5, "min": 1, "max": 20, "step": 0.1},
+		{"key": "bfh_bus_top_speed", "label": "Bus top speed (metres a second)", "type": "float", "default": 22.0, "min": 10, "max": 60, "step": 0.5},
+		{"key": "bfh_crate_count", "label": "Crates", "type": "int", "default": 34, "min": 0, "max": 200, "step": 1, "only": "solo"},
+		{"key": "bfh_crates", "label": "Crates", "type": "int", "default": 34, "min": 0, "max": 200, "step": 1, "only": "host"},
+		{"key": "bfh_barrel_count", "label": "Explosive barrels", "type": "int", "default": 9, "min": 0, "max": 100, "step": 1, "only": "solo"},
+		{"key": "bfh_barrels", "label": "Explosive barrels", "type": "int", "default": 9, "min": 0, "max": 100, "step": 1, "only": "host"},
+		{"key": "bfh_killcam_seconds", "label": "Kill camera (seconds)", "type": "float", "default": 7.0, "min": 0, "max": 30, "step": 0.5, "only": "solo"},
+		{"key": "mp_killcam_time", "label": "Kill camera (seconds)", "type": "float", "default": 7.0, "min": 0, "max": 30, "step": 0.5, "only": "host"}
 	]
 }
