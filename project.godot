@@ -11,6 +11,7 @@ config_version=5
 [application]
 
 config/name="Buses From Hell"
+config/project_settings_override="user://window.cfg"
 run/main_scene="res://game/bfh.tscn"
 run/main_scene.template="res://addons/gs_menu/launch/gs_native_start.tscn"
 config/features=PackedStringArray("4.7")
@@ -42,6 +43,7 @@ texture={
 
 [rendering]
 
+environment/defaults/default_clear_color=Color(0.051, 0.0588, 0.0784, 1)
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
