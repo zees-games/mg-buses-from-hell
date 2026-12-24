@@ -5,5 +5,20 @@
 	"bots": 1,
 	"server_scene": "res://scenes/bfh_server.tscn",
 	"module": "res://game/bfh_module.gd",
-	"max_players": 24
+	"max_players": 24,
+	"maps": [
+		{"id": "bfh_bowl", "name": "The Bowl"},
+		{"id": "bfh_small_bowl", "name": "The Small Bowl"},
+		{"id": "bfh_big_bowl", "name": "The Big Bowl"},
+		{"id": "bfh_downtown", "name": "Downtown"},
+		{"id": "bfh_hill_town", "name": "Hill Town"},
+		{"id": "bfh_suburb", "name": "The Suburbs"}
+	],
+	"options": [
+		{"key": "bot_difficulty", "label": "Bot difficulty", "type": "choice", "default": "medium", "choices": [{"value": "easy", "label": "Easy"}, {"value": "medium", "label": "Medium"}, {"value": "hard", "label": "Hard"}, {"value": "nightmare", "label": "Nightmare"}]},
+		{"key": "bfh_round_seconds", "label": "Round length (seconds)", "type": "int", "default": 180, "min": 10, "max": 900, "step": 5},
+		{"key": "bfh_warmup_seconds", "label": "Warmup (seconds)", "type": "int", "default": 10, "min": 0, "max": 300, "step": 1},
+		{"key": "bfh_rounds_before_swap", "label": "Rounds before sides swap", "type": "int", "default": 3, "min": 0, "max": 50, "step": 1},
+		{"key": "bfh_runner_health", "label": "Runner health", "type": "int", "default": 100, "min": 1, "max": 400, "step": 1}
+	]
 }

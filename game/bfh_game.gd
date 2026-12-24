@@ -323,6 +323,13 @@ func start() -> void:
 	# an empty server and a broken-looking one.[/b] gs-match runs a warmup before the first round, so
 	# a world that only furnished itself when a round began sat for the whole warmup as a bare disc.
 	_clear_bowl()
+
+	if not _started and next_bowl_id == &"":
+		next_bowl_id = asked_start_map()
+
+		if next_bowl_id != &"":
+			_change_bowl()
+
 	_lay_out_bowl()
 	_place_players()
 	_place_buses()
@@ -698,3 +705,10 @@ func workbench_maps() -> Dictionary:  # perf-lint: allow untyped_array read when
 
 func workbench_change_map(id: String) -> GSResult:
 	return change_bowl_now(StringName(id))
+
+
+## The bowl this session was asked to open on (the start menu, a "Play map" link), or empty. By path:
+## a GameSpice Game without the reader asks for none.
+static func asked_start_map() -> StringName:
+	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
+	return load(path).start_map() if ResourceLoader.exists(path) else &""
