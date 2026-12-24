@@ -218,7 +218,7 @@ extends GSConfig
 @export var reseed_each_round: bool = true
 
 ## The server's movement ticks go through gs-player-controller's roster walk, in gs-sim; off is each controller's own tick.
-@export var native_walk: bool = false
+@export var native_walk: bool = true
 
 
 ## `@export_group` -> the cfg file it lives in: `cfg/game/mg-buses-from-hell/config_<file>/game.yml`.
