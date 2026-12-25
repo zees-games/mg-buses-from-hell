@@ -48,3 +48,5 @@
 # arena_seed: 1337
 # Whether a new layout is rolled each round.
 # reseed_each_round: true
+# The server's movement ticks go through gs-player-controller's roster walk, in gs-sim; off is each controlle...
+# native_walk: true
