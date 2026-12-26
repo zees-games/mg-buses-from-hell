@@ -299,11 +299,13 @@ func _avatar_figure(peer_id: int) -> Object:
 	return who.figure.person if who != null and who.figure != null else null
 
 ## Ours. Camera on it, HUD bound to it.
-func _adopt(candidate: BfhPlayer) -> void:
+func _adopt(candidate: BfhPlayer) -> void:  # hot-script: wiring once per adopted player, not per tick
 	if candidate == null or player == candidate:
 		return
 
 	player = candidate
+	if audio != null and audio.steps != null:
+		audio.steps.local_body = player
 	if gate != null:
 		gate.freeze(player)
 	_build_camera()
