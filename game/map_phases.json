@@ -1,0 +1,11 @@
+{
+	"default": "alpha",
+	"maps": {
+		"bfh_big_bowl": "beta",
+		"bfh_bowl": "beta",
+		"bfh_downtown": "beta",
+		"bfh_hill_town": "beta",
+		"bfh_small_bowl": "beta",
+		"bfh_suburb": "beta"
+	}
+}
