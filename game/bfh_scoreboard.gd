@@ -100,6 +100,17 @@ func handle_key(event: InputEvent) -> bool:
 	return true
 
 
+# hot-script: runs once when the window loses focus, never per tick
+## Alt-tab sends no release for a held Tab (nor for a phone's held button): the board comes down
+## here, whether [method handle_key] or the menu put it up. The after-round board stays.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_APPLICATION_FOCUS_OUT and what != NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		return
+	held = false
+	if board != null and not (after_round and (_released or not hold_after_round)):
+		board.release()
+
+
 func shown() -> bool:
 	# The menu holds its board on the Tab row, and a round's start must not take it down
 	# under a finger that is still on the key.

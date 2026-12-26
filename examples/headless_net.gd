@@ -45,6 +45,7 @@ func _run() -> void:
 		await _test_a_barrel_is_drawn()
 		await _test_a_crate_breaks_in_splinters()
 		await _test_the_scoreboard()
+		_test_the_scoreboard_lets_go()
 		await _test_a_voted_bowl_crosses()
 		await _test_the_toys_reach_the_client()
 		await _test_leaving()

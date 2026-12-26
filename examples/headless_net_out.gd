@@ -372,6 +372,26 @@ func _has_audio(n: Node) -> bool:
 
 
 
+## Alt-tab with Tab down: no release ever arrives.
+func _test_the_scoreboard_lets_go() -> void:
+	_section("the scoreboard: a window that loses focus lets go of Tab")
+	var board := BfhScoreboard.new()
+	add_child(board)
+	board.bind(_client_game, func() -> BfhPlayer: return _client_player())
+	var tab := InputEventKey.new()
+	tab.physical_keycode = KEY_TAB
+	tab.pressed = true
+	var _latched := board.handle_key(tab)
+	board.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_check(not board.shown() and not board.board.is_open(), "a held Tab is let go")
+	# The game's own route: the menu opens the board on Tab and only a release closes it.
+	board.board.open()
+	board.notification(NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	_check(not board.board.is_open(), "and the board the menu put up comes down")
+	remove_child(board)
+	board.free()
+	_done()
+
 ## The client's scoreboard over the real match: both sides from the roster the server sent, the
 ## tallies gs-match kept on the server, up on its own at a round's end with that round already
 ## counted, and on Tab.

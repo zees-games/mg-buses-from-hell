@@ -3,11 +3,11 @@ extends "headless_net_harness.gd"
 
 const BfhKillcam := preload("../game/bfh_killcam.gd")
 
-const CHECKS := 234
+const CHECKS := 236
 
 ## Sections that must run to their last line. Each calls `_done()` there, and before
 ## every early return.
-const SECTIONS := 27
+const SECTIONS := 28
 
 
 ## Frames drawn per tick in [method _test_somebody_else_is_drawn], each at its own fraction
