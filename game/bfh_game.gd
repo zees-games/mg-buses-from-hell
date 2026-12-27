@@ -599,6 +599,17 @@ func simulate(delta: float) -> void:
 ## A tick under a cover: the bodies move and settle, nothing else happens. A body the gate has
 ## frozen skips itself (see [method BfhPlayer.simulate]).
 func _step_bodies_only(delta: float) -> void:
+	_walk_players(delta)
+
+
+## Everybody's movement tick: one native call ([BfhRows]), or player by player where the rows are not to be had.
+# hot-script: the walk is GSSimRosterLanes.run; the loop below is the one older pins already ran
+func _walk_players(delta: float) -> void:
+	if not authoritative or not config.native_walk or delta <= 0.0:
+		_rows.release()
+	elif _rows.ready(players):
+		_rows.tick(_tick, delta)
+		return
 	for id: StringName in players:
 		var player: BfhPlayer = players[id]
 		player.simulate(_tick, delta)
@@ -620,7 +631,8 @@ func _step(delta: float) -> void:
 	for id: StringName in players:
 		var player: BfhPlayer = players[id]
 		player.input_off = spectate != null and spectate.is_roaming(id)
-		player.simulate(_tick, delta)
+
+	_walk_players(delta)
 
 	if authoritative:
 		_advance_toys(delta)

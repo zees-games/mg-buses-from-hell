@@ -3,7 +3,11 @@ extends "bfh_game_rotation.gd"
 
 const BfhContent := preload("bfh_content.gd")
 const BfhProgress := preload("bfh_progress.gd")
+const BfhRows := preload("bfh_rows.gd")
 const BfhSpectate := preload("bfh_spectate.gd")
+
+## Everybody's movement tick as one native loop.
+var _rows := BfhRows.new()
 
 @export_range(1, 240, 1) var tick_rate: int = 60
 
@@ -178,6 +182,7 @@ func add_player(
 	health.died.connect(func(damage: GSDamage) -> void: _on_player_died(player, damage))
 
 	players[player_id] = player
+	_rows.reseat()
 	sides[player_id] = team
 
 	var joined := match_node.add_player(String(player_id), display_name, _tick, team)
@@ -242,6 +247,7 @@ func _side_for_new_player() -> int:
 
 	return TEAM_DRIVERS if drivers < config.driver_count else TEAM_RUNNERS
 
+# hot-script: runs once when a player leaves, not per tick
 func remove_player(player_id: StringName) -> void:
 	if not players.has(player_id):
 		return
@@ -264,6 +270,7 @@ func remove_player(player_id: StringName) -> void:
 		match_node.remove_player(String(player_id))
 
 	players.erase(player_id)
+	_rows.reseat()
 	if block_rules != null:
 		block_rules.call(&"forget", player_id)
 	apply_pass_through()

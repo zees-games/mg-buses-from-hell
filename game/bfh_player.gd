@@ -187,9 +187,21 @@ static func tunables_for(config: BfhConfig) -> GSFpsTunables:
 
 ## Called once per simulated tick by the world.
 func simulate(tick: int, delta: float) -> void:
+	if not before_tick(delta):
+		return
+
+	step_controller(tick, delta)
+
+	if hammer != null:
+		hammer.advance(delta)
+
+
+## What comes before the controller's tick: the command. False when this body does not move itself this tick.
+# hot-script: the game's own key sampling and load gate, as simulate did it
+func before_tick(delta: float) -> bool:
 	# The world calls this by name, so a body the load gate froze is skipped here.
 	if is_inside_tree() and not can_process():
-		return
+		return false
 
 	if sampler != null:
 		# Settling under the cover runs the body with its input off (falls, lands, no keys).
@@ -203,13 +215,7 @@ func simulate(tick: int, delta: float) -> void:
 	# Sampled above and then dropped: those same keys are what the bus is steered with, and the world
 	# reads the pending command out for that. Not simulating is what stops the controller writing its
 	# own answer into a transform the vehicle owns.
-	if riding:
-		return
-
-	step_controller(tick, delta)
-
-	if hammer != null:
-		hammer.advance(delta)
+	return not riding
 
 
 ## The controller's tick on the server: through [member walk] when the addon has it. A client's replay calls the controller.
@@ -241,6 +247,24 @@ func _on_plain_ground(ground_id: int) -> bool:
 		_ground_plain = carry.prop_under(ground_id) == null \
 			and not GSNativeHooks.overridden(carry, GSPropCarry, CARRY_HOOKS, "prop riding")
 	return _ground_plain
+
+
+## Whether the after-move comes from the controller's signal; off while [BfhRows] does it for everybody.
+# hot-script: runs when the rows start or stop being used, not per tick
+func hear_ticks(on: bool) -> void:
+	if on == controller.simulated.is_connected(_on_simulated):
+		return
+	if on:
+		controller.simulated.connect(_on_simulated)
+	else:
+		controller.simulated.disconnect(_on_simulated)
+
+
+## The after-move by hand. True when what they stand on carries nobody.
+# hot-script: riding a prop is game script, and only for a player who may be on one
+func after_tick() -> bool:
+	_on_simulated(0, controller.state)
+	return carry == null or _on_plain_ground(controller.state.ground_id)
 
 
 ## After the move, which is the only place riding can go.

@@ -27,6 +27,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first; this file is only what is sp
 | `game/bfh_arena.gd`, `bfh_reach.gd`, `bfh_textures.gd`, `bfh_bowls.gd`, `bfh_districts.gd` | the bowl in code and its one obstacle description; what a runner can reach; the generated metre grid; the bowls (radii) and the three town districts on the players' ballot |
 | `game/bfh_config.gd`, `bfh_content.gd`, `bfh_paths.gd` | every setting (metres and seconds, layered like every GSConfig); prop and vehicle catalogues; `rebase` for pack delivery |
 | `game/bfh_player.gd`, `bfh_hammer.gd` | one person (controller, health, hammer, riding a crate); the only weapon |
+| `game/bfh_rows.gd` | everybody's movement tick as one native loop (gs-player-controller's roster rows) |
 | `game/bfh_module.gd`, `bfh_server.gd`, `bfh_services.gd`, `bfh_vote.gd` | the gs-server module over `GSGameModule`, the game scene, chat/voice/moderation over `GSGameServices`, the bowl vote over gs-vote |
 | `game/net/` | the wire: codec, messages, link, net behaviours, and `bfh_net_bridge.gd`, the only file naming both halves |
 | `game/bfh_client.gd`, `bfh_client_chat.gd`, `bfh_hud.gd`, `bfh_figure.gd`, `bfh_spectate.gd`, `bfh_audio.gd`, `bfh_sounds.gd`, `bfh_fx.gd`, `bfh_scoreboard.gd`, `bfh_settings.gd`, `bfh_avatars.gd`, `bfh.tscn` | the client: never built by a dedicated server |
