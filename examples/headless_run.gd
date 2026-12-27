@@ -74,14 +74,15 @@ func _run() -> void:
 	await get_tree().process_frame
 
 	BfhGame.clear_cache()
-	# The rows are gs-player-controller API 88's: nothing to ask of an older pin.
-	if ResourceLoader.exists("res://addons/gs_player_controller/fp/nodes/gs_fps_roster_rows.gd") and OS.get_environment("GS_SIM_REQUIRE_NATIVE") == "1":
+	# Needs gs-player-controller API 88 and gs-sim level 135: nothing to ask of an older pin.
+	if ResourceLoader.exists("res://addons/gs_player_controller/fp/nodes/gs_fps_roster_rows.gd") and ClassDB.class_exists(&"GSSimRosterLanes"):
 		var rows: GDScript = load("res://addons/gs_player_controller/fp/nodes/gs_fps_roster_rows.gd")
 		var walked: int = rows.get(&"native_rows")
 		var refused: int = rows.get(&"script_rows")
+		print("  player rows: %d native, %d script" % [walked, refused])
 		_check(walked > refused, "most player ticks were walked in the native rows", "%d native, %d script" % [walked, refused])
 	else:
-		_check(true, "the native player rows are not asked for here")
+		_check(true, "no native player rows in these pins")
 	_report_sections(_completed, _completed, SECTIONS, CHECKS)
 
 
