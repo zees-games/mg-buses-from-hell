@@ -9,7 +9,7 @@ const BfhSimHost := preload("../game/bfh_sim_host.gd")
 ## process ends with the client. Fails when a launched solo game ticks its server in the client process.
 
 const SECTIONS := 2
-const CHECKS := 13
+const CHECKS := 18
 const BOTS := 2
 ## The server's boot (map load included) and the join; the host's own limits are the same order.
 const JOIN_LIMIT_SEC := 180.0
@@ -79,6 +79,8 @@ func _test_hosted() -> void:
 	var seated := client.game.players.size() if client.game != null else 0
 	_check(seated >= 1 + BOTS, "the server's stand-ins are seated beside the player", "%d players" % seated)
 
+	await _test_solo_only(client, host)
+
 	var pid: int = host._pid if host != null else -1
 	_check(pid > 0 and OS.is_process_running(pid), "the server process is running")
 	get_tree().root.remove_child(client)
@@ -90,3 +92,38 @@ func _test_hosted() -> void:
 	_check(pid > 0 and not OS.is_process_running(pid), "the server process ends with the client")
 	BfhSimHost.extra_args = PackedStringArray()
 	_finished += 1
+
+
+## What only a solo player has: the `bot_*` settings and the map menu's change, both run in the server process.
+func _test_solo_only(client: Node, host: GSGameSimHost) -> void:
+	_check(client.platform.own_host, "the client of its own server process counts as solo")
+	var names: GSResult = await host.call_server("names")
+	_check(names.ok and (names.value as Array).has("bot_difficulty"), "the server process has the bot settings", str(names.value))
+	# Typed at the client's console, read back from the server's.
+	var _typed: GSResult = client.console.submit("bot_difficulty hard")
+	var said := ""
+	var t0 := Time.get_ticks_msec()
+	while not said.contains("hard") and Time.get_ticks_msec() - t0 < 10000:
+		await get_tree().create_timer(0.2).timeout
+		var got: GSResult = await host.call_server("line", {"line": "bot_difficulty"})
+		said = str(got.value)
+	_check(said.contains("hard"), "a bot_ line at the console is applied in the server process", said)
+
+	var other := &""
+	var maps: Object = client.platform.maps
+	for row: Dictionary in maps.rows_fn.call():
+		if str(row.get("id", "")) != str(client.game.bowl_id):
+			other = StringName(str(row.get("id", "")))
+			break
+	var changed: GSResult = await maps.change_fn.call(other)
+	t0 = Time.get_ticks_msec()
+	while str(client.game.bowl_id) != String(other) and Time.get_ticks_msec() - t0 < 30000:
+		await get_tree().create_timer(0.2).timeout
+	_check(changed.ok and str(client.game.bowl_id) == String(other),
+			"a map chosen solo is changed by the server process", "%s %s" % [other, str(client.game.bowl_id)])
+
+	var proof := host.proof
+	host.proof = "somebody else"
+	var refused: GSResult = await host.call_server("names")
+	host.proof = proof
+	_check(not refused.ok, "without the proof the server process refuses")

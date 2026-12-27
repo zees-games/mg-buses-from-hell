@@ -32,7 +32,8 @@ func _admit(peer_id: int) -> void:
 		game.arena.hook_layout if game.arena != null else game.config.hook_layout,
 		game.arena.courtyard_west_lane if game.arena != null else game.config.courtyard_west_lane,
 		game.arena.district if game.arena != null else "",
-		game.arena.south_run if game.arena != null else game.config.south_run
+		game.arena.south_run if game.arena != null else game.config.south_run,
+		String(game.bowl_id)
 	))
 
 	# The bowl's toys by net id in ring order, which the joiner's own are paired with.
@@ -124,7 +125,7 @@ func _on_event(message: GSNetMessage) -> void:
 			if bool(bowl["ok"]):
 				_adopt_map(float(bowl["arena_radius"]), str(bowl["hook_layout"]),
 					float(bowl["courtyard_west_lane"]), str(bowl["district"]),
-					bool(bowl["south_run"]))
+					bool(bowl["south_run"]), str(bowl["bowl_id"]))
 		BfhEvents.Kind.SOUND:
 			var sound := BfhEvents.read_sound(reader)
 			var id := BfhSounds.world_id(int(sound["index"]))
@@ -190,7 +191,11 @@ func _heard_a_swap() -> void:
 ## The server's bowl, built here if it is not the one this client has: from the HELLO on joining,
 ## and from a BOWL when the players' vote changed it between rounds.
 func _adopt_map(radius: float, hook: String, west: float, district: String = "",
-		south: bool = true) -> void:
+		south: bool = true, bowl: String = "") -> void:
+	# Before the build: what hangs off `built` (the map menu's current row) reads the id.
+	var renamed := bowl != "" and StringName(bowl) != game.bowl_id
+	if renamed:
+		game.bowl_id = StringName(bowl)
 	if game.arena != null and (absf(game.arena.radius - radius) > 0.01
 			or game.arena.district != district
 			or game.arena.hook_layout != hook
@@ -201,6 +206,8 @@ func _adopt_map(radius: float, hook: String, west: float, district: String = "",
 		game.arena.district = district
 		game.arena.south_run = south
 		game.arena.build(radius)
+	if renamed:
+		game.bowl_changed.emit(game.bowl_id)
 
 func _apply_hello(reader: GSNetReader) -> void:
 	var hello := BfhEvents.read_hello(reader)
@@ -222,7 +229,7 @@ func _apply_hello(reader: GSNetReader) -> void:
 	# `BfhArena.build(radius)` run on both ends — so a client that kept its own default against a
 	# server running a smaller bowl would have its wall, its ledge and its stacks all in the wrong.
 	_adopt_map(float(hello["arena_radius"]), str(hello["hook_layout"]),
-		float(hello["courtyard_west_lane"]), str(hello["district"]), bool(hello["south_run"]))
+		float(hello["courtyard_west_lane"]), str(hello["district"]), bool(hello["south_run"]), str(hello["bowl_id"]))
 
 	game.config.round_seconds = float(hello["round_seconds"])
 

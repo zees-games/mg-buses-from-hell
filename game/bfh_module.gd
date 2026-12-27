@@ -1,6 +1,8 @@
 extends "bfh_module_chat.gd"
 ## This game, as a module a dedicated server loads.
 
+const BfhSimHost := preload("bfh_sim_host.gd")
+
 # [b]No `const CHANNEL` here, and its absence is the point.[/b] [GSGameModule] already declares one
 # and GDScript refuses to let a subclass redeclare it — which is the right refusal: a module logs
 # through [method GSModule.log_info], which stamps the module's own name, so a second.
@@ -258,6 +260,8 @@ func _bind_config(world: BfhGame) -> GSResult:
 		return GSResult.success(null)
 	workbench = GSGameWorkbench.new()
 	workbench.name = "Workbench"
+	if BfhSimHost.is_server_child():
+		BfhSimHost.configure_child_workbench(workbench)
 	workbench.lazy_panel = true
 	workbench.dedicated = DisplayServer.get_name() == "headless"
 	workbench.listen_host_fn = func() -> bool: return DisplayServer.get_name() != "headless"

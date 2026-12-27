@@ -22,23 +22,14 @@ func _child_engine_args() -> PackedStringArray:
 	return GSProfilerCompanion.child_args()  # -d: it times its scripts too
 
 
-## Starts the server child with [param bots] stand-ins and joins it; [param config_file] is the client's config layer.
-func start(bots: int, config_file: String) -> GSResult:
+## The user args the server child starts with: [param bots] stand-ins and the client's [param config_file] layer.
+func server_args(bots: int, config_file: String) -> PackedStringArray:
 	var args := PackedStringArray(["--bots", str(bots), "--config_file", config_file])
 	args.append_array(forwarded(OS.get_cmdline_user_args()))
-	return await start_server(args)
+	return args
 
 
 ## The user args this process was given that the server child takes too: the game's `--bfh-*` config and
 ## `--bot_difficulty`, so both ends read the same numbers.
 static func forwarded(args: PackedStringArray) -> PackedStringArray:
-	var out := PackedStringArray()
-	for i in args.size():
-		var a := args[i]
-		if not a.begins_with("--bfh-") and not a.begins_with("--bot_difficulty"):
-			continue
-		out.append(a)
-		# `--bfh-name value` as well as `--bfh-name=value`.
-		if not a.contains("=") and i + 1 < args.size() and not args[i + 1].begins_with("--"):
-			out.append(args[i + 1])
-	return out
+	return forwarded_args(args, ["--bfh-", "--bot_difficulty"])

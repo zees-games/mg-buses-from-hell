@@ -118,7 +118,8 @@ static func write_hello(
 	hook_layout: String,
 	courtyard_west_lane: float,
 	district: String = "",
-	south_run: bool = true
+	south_run: bool = true,
+	bowl_id: String = ""
 ) -> PackedByteArray:
 	var w := _w()
 	w.write_varint(player_id)
@@ -130,6 +131,7 @@ static func write_hello(
 	w.write_float_range(courtyard_west_lane, 0.0, LAYOUT_MAX, LAYOUT_BITS)
 	w.write_string(district, LAYOUT_NAME_BYTES)
 	w.write_bool(south_run)
+	w.write_string(bowl_id, LAYOUT_NAME_BYTES)
 	return w.to_bytes()
 
 
@@ -143,13 +145,15 @@ const LAYOUT_NAME_BYTES := 32
 ## The map, as the HELLO's last three fields: what a client needs to rebuild the bowl when
 ## the server rebuilds its own between rounds.
 static func write_bowl(arena_radius: float, hook_layout: String, courtyard_west_lane: float,
-		district: String = "", south_run: bool = true) -> PackedByteArray:
+		district: String = "", south_run: bool = true,
+		bowl_id: String = "") -> PackedByteArray:
 	var w := _w()
 	w.write_float_range(arena_radius, 0.0, 512.0, 16)
 	w.write_string(hook_layout, LAYOUT_NAME_BYTES)
 	w.write_float_range(courtyard_west_lane, 0.0, LAYOUT_MAX, LAYOUT_BITS)
 	w.write_string(district, LAYOUT_NAME_BYTES)
 	w.write_bool(south_run)
+	w.write_string(bowl_id, LAYOUT_NAME_BYTES)
 	return w.to_bytes()
 
 
@@ -159,14 +163,22 @@ static func read_bowl(r: GSNetReader) -> Dictionary:
 	var courtyard_west_lane := r.read_float_range(0.0, LAYOUT_MAX, LAYOUT_BITS)
 	var district := r.read_string(LAYOUT_NAME_BYTES)
 	var south_run := r.read_bool()
+	var ok := r.ok()
 	return {
 		"arena_radius": arena_radius,
 		"hook_layout": hook_layout,
 		"courtyard_west_lane": courtyard_west_lane,
 		"district": district,
 		"south_run": south_run,
-		"ok": r.ok(),
+		"ok": ok,
+		"bowl_id": _read_bowl_id(r),
 	}
+
+
+## The last field of a HELLO and a BOWL; "" from a server that does not send it.
+static func _read_bowl_id(r: GSNetReader) -> String:
+	var id := r.read_string(LAYOUT_NAME_BYTES)
+	return id if r.ok() else ""
 
 
 static func read_hello(r: GSNetReader) -> Dictionary:
@@ -179,6 +191,7 @@ static func read_hello(r: GSNetReader) -> Dictionary:
 	var courtyard_west_lane := r.read_float_range(0.0, LAYOUT_MAX, LAYOUT_BITS)
 	var district := r.read_string(LAYOUT_NAME_BYTES)
 	var south_run := r.read_bool()
+	var ok := r.ok()
 	return {
 		"player_id": player_id,
 		"tick_rate": tick_rate,
@@ -189,7 +202,8 @@ static func read_hello(r: GSNetReader) -> Dictionary:
 		"courtyard_west_lane": courtyard_west_lane,
 		"district": district,
 		"south_run": south_run,
-		"ok": r.ok(),
+		"ok": ok,
+		"bowl_id": _read_bowl_id(r),
 	}
 
 

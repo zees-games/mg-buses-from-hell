@@ -243,7 +243,7 @@ func _announce_seat(vehicle: GSVehicleInstance, rider_id: StringName, seated: bo
 func _on_bowl_changed(_bowl_id: StringName) -> void:
 	_broadcast(BfhEvents.Kind.BOWL, BfhEvents.write_bowl(
 		game.arena.radius, game.arena.hook_layout, game.arena.courtyard_west_lane,
-		game.arena.district, game.arena.south_run
+		game.arena.district, game.arena.south_run, String(game.bowl_id)
 	))
 
 func _on_round_began(number: int) -> void:

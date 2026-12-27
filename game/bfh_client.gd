@@ -10,14 +10,16 @@ var _sim_host: BfhSimHost = null
 
 
 func _ready() -> void:
-	if await _sim_host_first():
+	var host := BfhSimHost.new()
+	if await host.run_client(self, host.server_args(_wanted_bots(), config_file)):
 		return
+	_sim_host = host if host.up else null
 	# First, before anything can be drawn: the bowl, the player and the camera arrive after
 	# this node is in the tree. The platform puts the loading cover up, held until the player
 	# exists and the camera is current, and finds the link.
 	platform = GSGameClient.new()
 	platform.name = "Platform"
-	_link_sim_host(platform)
+	BfhSimHost.link_client(platform, _sim_host, force_offline)
 	platform.spawned_fn = func() -> bool: return player != null
 	platform.scoreboard_action = BfhBindings.SCOREBOARD
 	add_child(platform)
@@ -143,64 +145,6 @@ func _fall(who: BfhPlayer) -> void:
 	var _body := ragdolls.spawn(who.figure, who.death if who.death != null else GSPlayerDeath.new(), velocity)
 
 # --- Offline
-
-## True when this process is the server a solo client started, or when the client left the tree while its server booted:
-## `_ready` stops there. Otherwise a launched solo game has its server up in a second process by the time this returns.
-func _sim_host_first() -> bool:
-	if BfhSimHost.is_server_child():
-		_become_sim_server()
-		return true
-	var tree := get_tree()
-	var offline_args := OS.get_cmdline_user_args()
-	var why := BfhSimHost.unavailable_reason(offline_args, tree.current_scene == self)
-	if why != "":
-		BfhSimHost.warn_main_thread(why)
-		return false
-	# Nothing exists yet for a frame to run on.
-	_set_running(false)
-	tree.call_group(&"gs_launch_cover", &"hold")
-	await _start_sim_host()
-	tree.call_group(&"gs_launch_cover", &"release")
-	if not is_inside_tree():
-		return true
-	_set_running(true)
-	return false
-
-
-func _set_running(on: bool) -> void:
-	set_process(on)
-	set_physics_process(on)
-	set_process_input(on)
-	set_process_unhandled_input(on)
-
-
-func _link_sim_host(p: GSGameClient) -> void:
-	p.force_offline = force_offline and _sim_host == null
-	if _sim_host != null:
-		p.link = _sim_host.link
-		p.local_link = true
-
-
-func _become_sim_server() -> void:
-	_set_running(false)
-	var script := (get_script() as Script).resource_path.get_base_dir().path_join("bfh_sim_server.gd")
-	var server: Node = (load(script) as GDScript).new()
-	server.name = BfhSimHost.ANCHOR
-	get_tree().root.add_child.call_deferred(server)
-	queue_free()
-
-
-func _start_sim_host() -> void:
-	var host := BfhSimHost.new()
-	host.name = "SimHost"
-	add_child(host)
-	var started: GSResult = await host.start(_wanted_bots(), config_file)
-	GSLog.result(CHANNEL, "sim host", started)
-	if started.ok:
-		_sim_host = host
-		return
-	host.queue_free()
-
 
 ## [member offline_bots], or `-- --bots N`.
 func _wanted_bots() -> int:
