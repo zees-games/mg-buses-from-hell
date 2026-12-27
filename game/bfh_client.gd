@@ -11,12 +11,10 @@ var _sim_host: BfhSimHost = null
 
 func _ready() -> void:
 	var host := BfhSimHost.new()
-	if await host.run_client(self, host.server_args(_wanted_bots(), config_file)):
+	if await host.run_client(self, host.server_args(GSGameSimHost.wanted_bots(offline_bots), config_file)):
 		return
 	_sim_host = host if host.up else null
-	# First, before anything can be drawn: the bowl, the player and the camera arrive after
-	# this node is in the tree. The platform puts the loading cover up, held until the player
-	# exists and the camera is current, and finds the link.
+	# First, before anything can be drawn: the loading cover goes up before the bowl arrives.
 	platform = GSGameClient.new()
 	platform.name = "Platform"
 	BfhSimHost.link_client(platform, _sim_host, force_offline)
@@ -25,9 +23,7 @@ func _ready() -> void:
 	add_child(platform)
 	gate = platform.gate
 	gate.hold(&"map", "Loading the bowl")
-
 	var config := BfhConfig.new()
-
 	# Layered on the CLIENT too: otherwise every command-line flag does nothing offline.
 	var binder := BfhConfig.make_binder(config, config_file)
 	var loaded := binder.load_layers()
@@ -146,27 +142,13 @@ func _fall(who: BfhPlayer) -> void:
 
 # --- Offline
 
-## [member offline_bots], or `-- --bots N`.
-func _wanted_bots() -> int:
-	var args := OS.get_cmdline_user_args()
-	var at := args.find("--bots")
-	if at >= 0 and at + 1 < args.size() and args[at + 1].is_valid_int():
-		return maxi(args[at + 1].to_int(), 0)
-	return offline_bots
-
-
-func _exit_tree() -> void:
-	if _sim_host != null and is_instance_valid(_sim_host):
-		_sim_host.stop()
-
-
 func _start_offline() -> void:
 	# A driver and a runner, because a round needs both sides and there is one person here. What the
 	# bot is for is having a bus on the floor to run away from, which is the thing worth looking at.
 	# Named from gs-bot's pool, as a server's are.
 	var roster := GSBotRoster.new()
 	var taken: Array = ["You"]
-	for i in range(_wanted_bots()):
+	for i in range(GSGameSimHost.wanted_bots(offline_bots)):
 		var bot_name := roster.next_name(taken)
 		taken.append(bot_name)
 		var _bot := game.add_player(

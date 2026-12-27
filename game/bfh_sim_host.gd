@@ -23,13 +23,15 @@ func _child_engine_args() -> PackedStringArray:
 
 
 ## The user args the server child starts with: [param bots] stand-ins and the client's [param config_file] layer.
+# hot-script: launch time only, child process arguments
 func server_args(bots: int, config_file: String) -> PackedStringArray:
-	var args := PackedStringArray(["--bots", str(bots), "--config_file", config_file])
+	var args := PackedStringArray(["--bots", str(bots), "--config_file", config_file])  # perf-lint: allow all launch time only
 	args.append_array(forwarded(OS.get_cmdline_user_args()))
 	return args
 
 
 ## The user args this process was given that the server child takes too: the game's `--bfh-*` config and
 ## `--bot_difficulty`, so both ends read the same numbers.
+# hot-script: launch time only, child process arguments
 static func forwarded(args: PackedStringArray) -> PackedStringArray:
-	return forwarded_args(args, ["--bfh-", "--bot_difficulty"])
+	return forwarded_args(args, ["--bfh-", "--bot_difficulty"])  # perf-lint: allow all launch time only

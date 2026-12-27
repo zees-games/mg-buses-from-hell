@@ -5,6 +5,7 @@ extends "bfh_net_bridge_toys.gd"
 func notice(peer_id: int, text: String) -> void:
 	_tell(peer_id, BfhEvents.Kind.NOTICE, BfhEvents.write_notice(text))
 
+# hot-script: join only
 func _admit(peer_id: int) -> void:
 	if peer_id <= 0:
 		return
@@ -190,12 +191,13 @@ func _heard_a_swap() -> void:
 
 ## The server's bowl, built here if it is not the one this client has: from the HELLO on joining,
 ## and from a BOWL when the players' vote changed it between rounds.
+# hot-script: join and bowl change only
 func _adopt_map(radius: float, hook: String, west: float, district: String = "",
 		south: bool = true, bowl: String = "") -> void:
 	# Before the build: what hangs off `built` (the map menu's current row) reads the id.
-	var renamed := bowl != "" and StringName(bowl) != game.bowl_id
+	var renamed := bowl != "" and StringName(bowl) != game.bowl_id  # perf-lint: allow all join and bowl change only
 	if renamed:
-		game.bowl_id = StringName(bowl)
+		game.bowl_id = StringName(bowl)  # perf-lint: allow all join and bowl change only
 	if game.arena != null and (absf(game.arena.radius - radius) > 0.01
 			or game.arena.district != district
 			or game.arena.hook_layout != hook

@@ -144,6 +144,7 @@ const LAYOUT_NAME_BYTES := 32
 
 ## The map, as the HELLO's last three fields: what a client needs to rebuild the bowl when
 ## the server rebuilds its own between rounds.
+# hot-script: join and bowl change only
 static func write_bowl(arena_radius: float, hook_layout: String, courtyard_west_lane: float,
 		district: String = "", south_run: bool = true,
 		bowl_id: String = "") -> PackedByteArray:
@@ -157,6 +158,7 @@ static func write_bowl(arena_radius: float, hook_layout: String, courtyard_west_
 	return w.to_bytes()
 
 
+# hot-script: join and bowl change only
 static func read_bowl(r: GSNetReader) -> Dictionary:
 	var arena_radius := r.read_float_range(0.0, 512.0, 16)
 	var hook_layout := r.read_string(LAYOUT_NAME_BYTES)
@@ -176,11 +178,13 @@ static func read_bowl(r: GSNetReader) -> Dictionary:
 
 
 ## The last field of a HELLO and a BOWL; "" from a server that does not send it.
+# hot-script: join and bowl change only
 static func _read_bowl_id(r: GSNetReader) -> String:
 	var id := r.read_string(LAYOUT_NAME_BYTES)
 	return id if r.ok() else ""
 
 
+# hot-script: join only
 static func read_hello(r: GSNetReader) -> Dictionary:
 	var player_id := r.read_varint()
 	var tick_rate := r.read_uint(9)

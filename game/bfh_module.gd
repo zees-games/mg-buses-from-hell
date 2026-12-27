@@ -260,8 +260,7 @@ func _bind_config(world: BfhGame) -> GSResult:
 		return GSResult.success(null)
 	workbench = GSGameWorkbench.new()
 	workbench.name = "Workbench"
-	if BfhSimHost.is_server_child():
-		BfhSimHost.configure_child_workbench(workbench)
+	BfhSimHost.configure_child_workbench(workbench)
 	workbench.lazy_panel = true
 	workbench.dedicated = DisplayServer.get_name() == "headless"
 	workbench.listen_host_fn = func() -> bool: return DisplayServer.get_name() != "headless"
