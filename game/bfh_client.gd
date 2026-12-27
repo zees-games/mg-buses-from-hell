@@ -1,16 +1,23 @@
 extends "bfh_client_flashlight.gd"
 
+const BfhSimHost := preload("bfh_sim_host.gd")
 const BfhContent := preload("bfh_content.gd")
 const BfhFigure := preload("bfh_figure.gd")
 
 
+## The second process the solo server ticks in; null when playing in process or on somebody's server.
+var _sim_host: BfhSimHost = null
+
+
 func _ready() -> void:
+	if await _sim_host_first():
+		return
 	# First, before anything can be drawn: the bowl, the player and the camera arrive after
 	# this node is in the tree. The platform puts the loading cover up, held until the player
 	# exists and the camera is current, and finds the link.
 	platform = GSGameClient.new()
 	platform.name = "Platform"
-	platform.force_offline = force_offline
+	_link_sim_host(platform)
 	platform.spawned_fn = func() -> bool: return player != null
 	platform.scoreboard_action = BfhBindings.SCOREBOARD
 	add_child(platform)
@@ -137,13 +144,85 @@ func _fall(who: BfhPlayer) -> void:
 
 # --- Offline
 
+## True when this process is the server a solo client started, or when the client left the tree while its server booted:
+## `_ready` stops there. Otherwise a launched solo game has its server up in a second process by the time this returns.
+func _sim_host_first() -> bool:
+	if BfhSimHost.is_server_child():
+		_become_sim_server()
+		return true
+	var tree := get_tree()
+	var offline_args := OS.get_cmdline_user_args()
+	var why := BfhSimHost.unavailable_reason(offline_args, tree.current_scene == self)
+	if why != "":
+		BfhSimHost.warn_main_thread(why)
+		return false
+	# Nothing exists yet for a frame to run on.
+	_set_running(false)
+	tree.call_group(&"gs_launch_cover", &"hold")
+	await _start_sim_host()
+	tree.call_group(&"gs_launch_cover", &"release")
+	if not is_inside_tree():
+		return true
+	_set_running(true)
+	return false
+
+
+func _set_running(on: bool) -> void:
+	set_process(on)
+	set_physics_process(on)
+	set_process_input(on)
+	set_process_unhandled_input(on)
+
+
+func _link_sim_host(p: GSGameClient) -> void:
+	p.force_offline = force_offline and _sim_host == null
+	if _sim_host != null:
+		p.link = _sim_host.link
+		p.local_link = true
+
+
+func _become_sim_server() -> void:
+	_set_running(false)
+	var script := (get_script() as Script).resource_path.get_base_dir().path_join("bfh_sim_server.gd")
+	var server: Node = (load(script) as GDScript).new()
+	server.name = BfhSimHost.ANCHOR
+	get_tree().root.add_child.call_deferred(server)
+	queue_free()
+
+
+func _start_sim_host() -> void:
+	var host := BfhSimHost.new()
+	host.name = "SimHost"
+	add_child(host)
+	var started: GSResult = await host.start(_wanted_bots(), config_file)
+	GSLog.result(CHANNEL, "sim host", started)
+	if started.ok:
+		_sim_host = host
+		return
+	host.queue_free()
+
+
+## [member offline_bots], or `-- --bots N`.
+func _wanted_bots() -> int:
+	var args := OS.get_cmdline_user_args()
+	var at := args.find("--bots")
+	if at >= 0 and at + 1 < args.size() and args[at + 1].is_valid_int():
+		return maxi(args[at + 1].to_int(), 0)
+	return offline_bots
+
+
+func _exit_tree() -> void:
+	if _sim_host != null and is_instance_valid(_sim_host):
+		_sim_host.stop()
+
+
 func _start_offline() -> void:
 	# A driver and a runner, because a round needs both sides and there is one person here. What the
 	# bot is for is having a bus on the floor to run away from, which is the thing worth looking at.
 	# Named from gs-bot's pool, as a server's are.
 	var roster := GSBotRoster.new()
 	var taken: Array = ["You"]
-	for i in range(offline_bots):
+	for i in range(_wanted_bots()):
 		var bot_name := roster.next_name(taken)
 		taken.append(bot_name)
 		var _bot := game.add_player(
@@ -238,7 +317,7 @@ func _build_netcode() -> GSResult:
 	# Before the seal and in the server's order (after the bridge), or the actions stay local.
 	GSLog.result(CHANNEL, "avatar action message", GSGameAvatarActionMessage.register(net))
 	# The server's order again (after the avatar frame): the remote workbench's frame.
-	workbench_remote = GSGameWorkbenchRemoteClient.attach(net)
+	workbench_remote = BfhSimHost.remote_client(net, _sim_host)
 	net.messages.seal()
 
 	bridge.hello_received.connect(_on_hello)

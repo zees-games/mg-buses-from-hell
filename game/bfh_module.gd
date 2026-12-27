@@ -502,7 +502,7 @@ func _keep_the_seats_full() -> void:
 		# so a bot never holds a place a person on foot could have joined into.
 		wanted = _quota.wanted(drivers_human, world.config.driver_count)
 
-		if server != null and server.config != null:
+		if server != null and server.config != null and server.config.max_players > 0:
 			wanted = mini(wanted, maxi(server.config.max_players - people, 0))
 
 	for _i in range(maxi(wanted - bots.size(), 0)):
