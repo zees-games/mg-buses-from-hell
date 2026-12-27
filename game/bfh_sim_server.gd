@@ -48,6 +48,6 @@ func _setup(server: GSServer) -> bool:
 	return true
 
 
-# hot-script: boot log only, runs once
+# hot-script: hook boot log only, runs once
 func _ready_note() -> String:
 	return "bots=%d" % int(BfhSimHost.arg("--bots"))  # perf-lint: allow string_build (boot log, runs once)
