@@ -148,8 +148,8 @@ func ensure_game_ticked(tick: int) -> void:
 	# After the world moved them, before the snapshot is built. A body pulled before the physics step
 	# would replicate where it was last tick — the family's own "produced correctly and consumed by
 	# nothing" one step along: correct data, wrong instant, and nothing errors.
-	for net_id in _bodies:
-		(_bodies[net_id] as BfhPropNet).pull()
+	BfhPropNet.pull_all(_bodies)
+
 
 ## One player's hammer, from the buttons their command carried.
 func _drive_hammer(session_id: int, behaviour: BfhPlayerNet) -> void:

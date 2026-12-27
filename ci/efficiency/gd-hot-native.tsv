@@ -454,10 +454,7 @@ game/bfh_vote.gd::_ballot_may_open::hot_gdscript	1
 game/bfh_vote.gd::_default_kinds::hot_gdscript	1
 game/bfh_vote.gd::_own_ids::hot_gdscript	5
 game/bfh_vote.gd::note_map::hot_gdscript	3
-game/net/bfh_bus_net.gd::_draw::hot_gdscript	12
-game/net/bfh_bus_net.gd::pull::hot_gdscript	3
 game/net/bfh_bus_net.gd::replicated_position::hot_gdscript	1
-game/net/bfh_bus_net.gd::seat_occupied::hot_gdscript	1
 game/net/bfh_event.gd::_read::hot_gdscript	2
 game/net/bfh_event.gd::_type_name::hot_gdscript	1
 game/net/bfh_event.gd::_validate::hot_gdscript	3
@@ -585,11 +582,6 @@ game/net/bfh_player_net.gd::_net_interpolated::hot_gdscript	4
 game/net/bfh_player_net.gd::_net_simulate::hot_gdscript	11
 game/net/bfh_player_net.gd::_net_state_applied::hot_gdscript	7
 game/net/bfh_player_net.gd::pull::hot_gdscript	20
-game/net/bfh_prop_net.gd::_draw::hot_gdscript	9
-game/net/bfh_prop_net.gd::_net_interpolated::hot_gdscript	1
-game/net/bfh_prop_net.gd::_net_simulate::hot_gdscript	2
-game/net/bfh_prop_net.gd::_net_state_applied::hot_gdscript	1
-game/net/bfh_prop_net.gd::pull::hot_gdscript	4
 game/net/bfh_prop_net.gd::replicated_position::hot_gdscript	1
 game/net/bfh_request.gd::_read::hot_gdscript	2
 game/net/bfh_request.gd::_type_name::hot_gdscript	1
