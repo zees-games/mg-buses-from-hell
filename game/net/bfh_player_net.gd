@@ -1,6 +1,5 @@
 extends GSNetBehaviour
 
-const BfhNetCommand := preload("bfh_net_command.gd")
 
 const BfhPlayer := preload("../bfh_player.gd")
 const BfhSeatWire := preload("bfh_seat_wire.gd")
@@ -60,7 +59,13 @@ var last_move: GSFpsCommand = GSFpsCommand.new()
 var last_state_tick: int = -1
 
 
+## Both halves of a tick, a peer's command and the step, in gs-sim. The server and the predictor call it directly; the two
+## methods below are for a script that calls or extends them.
+var _work: RefCounted = BfhSeatWire.work()
+
+
 func _register_net_vars() -> void:
+	use_net_work(_work, "bfh_player_net.gd")
 	GSNativeHooks.moved(self, GSNativeHooks.stock(self, "bfh_player_net.gd"), MOVED, "player snapshots", "pull, _net_state_applied or _net_interpolated")
 
 	# `net_bus` is turned back into a bus node on the client (gs-sim's `GSSimBusesSeats`), and that node can go missing
@@ -100,20 +105,16 @@ func _register_net_vars() -> void:
 
 
 func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	var native := BfhSeatWire.match_net()
-
-	if native != null:
-		native.call(&"apply_input", self, input)  # perf-lint: allow dynamic_call the library is optional
+	if _work != null:
+		_work.apply_input(self, input)
 
 
 ## On the authority the whole game ticks as one — every player moves, then the buses are driven,
 ## then what a bus hit is decided — so the first behaviour through drives the whole world and the
 ## rest find it done.
 func _net_simulate(tick: int, delta: float) -> void:
-	var native := BfhSeatWire.match_net()
-
-	if native != null:
-		native.call(&"simulate", self, tick, delta, GSFpsNetSync.timer_scale)  # perf-lint: allow dynamic_call the library is optional
+	if _work != null:
+		_work.simulate(self, tick, delta)
 
 
 ## What the simulation left this player as, onto the wire's columns, all in gs-sim. Ping, warps and whatever else only the server

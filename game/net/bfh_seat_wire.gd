@@ -62,6 +62,23 @@ static func match_net() -> Object:
 	return _net
 
 
+static var _work: RefCounted = null
+
+
+## A player's input and tick, one object for every behaviour, or null without the library.
+static func work() -> RefCounted:
+	var native := match_net()
+
+	if _work == null and native != null:
+		_work = GSNativeHooks.make(&"GSSimNetPlayerWork", "players take no input and do not tick")
+
+		if _work != null:
+			_work.input_by(native, &"apply_input", false)
+			_work.step_by(native, &"simulate", GSFpsNetSync)
+
+	return _work
+
+
 ## One player, on registration or after a tick.
 static func pull(behaviour: GSNetBehaviour) -> void:
 	var native := wire()
