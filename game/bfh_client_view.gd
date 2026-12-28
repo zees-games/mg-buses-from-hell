@@ -252,6 +252,9 @@ static func present_spectator_camera(p_game: BfhGame, own: BfhPlayer, eye: Camer
 	eye.global_transform = view
 	return true
 
+static var _draw: Object = GSNativeHooks.make(&"GSSimBusesDraw", "nobody is drawn")
+
+
 ## Everything a frame draws that a tick does not, in this order: the netcode's interpolation, then
 ## every player's body, then every beacon. Returns how many bodies are shown. Static so the net
 ## suite drives exactly this and not a copy of it.
@@ -270,27 +273,13 @@ static func present_frame(
 	if own != null and own.controller != null:
 		own.controller.set(&"render_clock", p_net.clock if networked else null)
 
-	if p_game == null:
+	if p_game == null or _draw == null:
 		return 0
 
-	var shown := 0
+	# After the interpolation, so a ring is placed where this frame draws its player. Your own runner is drawn when the
+	# camera is behind you ([param own_seen]).
+	return _draw.call(&"present", p_game, p_game.players, own, own_seen, BfhGame.TEAM_DRIVERS, delta)
 
-	for id: StringName in p_game.players:
-		var body: BfhPlayer = p_game.players[id]
-
-		if body == null or not is_instance_valid(body):
-			continue
-
-		# Your own runner is drawn when the camera is behind you ([param own_seen]).
-		if body.present_body(body == own and not own_seen, p_game.team_of(id) == BfhGame.TEAM_DRIVERS):
-			shown += 1
-
-		# Every player's beacon, this client's own included — somebody who has been
-		# beaconed sees their ring and hears their ping too. After the interpolation, so a
-		# ring is placed where this frame draws them rather than where the last one did.
-		body.present_beacon(delta, body == own)
-
-	return shown
 
 ## Whether the mouse button is down this frame. Read by [method _physics_process].
 var _swinging: bool = false

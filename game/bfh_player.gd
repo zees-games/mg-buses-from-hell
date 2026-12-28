@@ -324,60 +324,57 @@ func drawn_position() -> Vector3:
 	return global_position
 
 
-## Draws [member beacon], and says when it pings. Client side, once a frame, from `BfhClient`; a
-## server never builds a marker.
+## The native half of the drawing (gs-sim): the marker and the figure.
+static var _draw: Object = GSNativeHooks.make(&"GSSimBusesDraw", "nobody is drawn")
+
+## What the figure was last dressed for (whether as a driver), and in whose avatar; the native half asks for
+## [method _dress] when either changed.
+var _dressed_for: Variant = null
+var _dressed_as: GSAvatar = null
+
+
+## Draws [member beacon], and says when it pings. Client side; `BfhClientView.present_frame` draws everybody's in one
+## native call, and this is one player's.
 func present_beacon(delta: float, own_view: bool) -> void:
-	var alive := health == null or health.alive
-
-	if not beacon or not alive:
-		if beacon_marker != null:
-			beacon_marker.queue_free()
-			beacon_marker = null
-		return
-
-	var on_bus := riding and ridden != null and is_instance_valid(ridden)
-
-	if beacon_marker == null:
-		beacon_marker = GSFxBeacon.new()
-		beacon_marker.name = "Beacon"
-		beacon_marker.period = BEACON_PERIOD
-		beacon_marker.ripple_scale = 3.0
-		beacon_marker.colour = BEACON_COLOUR
-		beacon_marker.ping_range = BEACON_PING_RANGE
-		_beacon_on_bus = on_bus
-		beacon_marker.ring_radius = BEACON_BUS_RING if on_bus else BEACON_PERSON_RING
-		beacon_marker.column_height = BEACON_COLUMN
-		beacon_marker.column_base = BEACON_BUS_BASE if on_bus else BEACON_PERSON_BASE
-		add_child(beacon_marker)
-
-	# Boarding or leaving a bus resizes the marker that is already there: rebuilding it
-	# would restart its ping.
-	if on_bus != _beacon_on_bus:
-		_beacon_on_bus = on_bus
-		beacon_marker.resize(
-			BEACON_BUS_RING if on_bus else BEACON_PERSON_RING, BEACON_COLUMN,
-			BEACON_BUS_BASE if on_bus else BEACON_PERSON_BASE
-		)
-	beacon_marker.local_view = own_view
-	var at := drawn_position()
-	beacon_marker.global_position = at
-
-	if beacon_marker.advance(delta):
-		beacon_pulsed.emit(at)
+	if _draw != null:
+		_draw.call(&"present_beacon", self, delta, own_view)
 
 
-## Draws this player's body for one frame. Client side, once a frame, from
-## `BfhClient.present_frame`. Returns whether it is shown.
+func _new_marker(on_bus: bool) -> void:
+	_beacon_on_bus = on_bus
+	beacon_marker = GSFxBeacon.new()
+	beacon_marker.name = "Beacon"
+	beacon_marker.period = BEACON_PERIOD
+	beacon_marker.ripple_scale = 3.0
+	beacon_marker.colour = BEACON_COLOUR
+	beacon_marker.ping_range = BEACON_PING_RANGE
+	beacon_marker.ring_radius = BEACON_BUS_RING if on_bus else BEACON_PERSON_RING
+	beacon_marker.column_height = BEACON_COLUMN
+	beacon_marker.column_base = BEACON_BUS_BASE if on_bus else BEACON_PERSON_BASE
+	add_child(beacon_marker)
+
+
+## The marker's size for a bus boarded or left.
+func _beacon_boarded(on_bus: bool) -> void:
+	_beacon_on_bus = on_bus
+	beacon_marker.resize(
+		BEACON_BUS_RING if on_bus else BEACON_PERSON_RING, BEACON_COLUMN,
+		BEACON_BUS_BASE if on_bus else BEACON_PERSON_BASE
+	)
+
+
+## Draws this player's body for one frame, on foot and alive. Client side. Returns whether it is shown.
 func present_body(own_view: bool, driver_side: bool = false) -> bool:
-	var alive := health == null or health.alive
-	var shown := not own_view and not riding and alive
+	return _draw != null and _draw.call(&"present_body", self, own_view, driver_side)
+
+
+## Makes the figure, or builds it again in another look: every third round the runners become the drivers, and a figure
+## dressed for the side it started on would put a uniform on somebody running.
+func _dress(driver_side: bool) -> void:
+	_dressed_for = driver_side
+	_dressed_as = avatar
 
 	if figure == null:
-		# Built lazily and only once there is something to show, so a client never builds a
-		# figure for its own player and a round full of drivers builds none at all.
-		if not shown:
-			return false
-
 		figure = BfhFigure.new()
 		figure.name = "Figure"
 		add_child(figure)
@@ -385,24 +382,11 @@ func present_body(own_view: bool, driver_side: bool = false) -> bool:
 	var wanted: String = BfhFigure.DRIVER_ATLAS if driver_side else _runner_atlas()
 
 	if figure.atlas != wanted:
-		# Rebuilt on a side swap: every third round the runners become the drivers, and a
-		# figure dressed for the side it started on would put a uniform on somebody running.
 		var height := controller.tunables.stand_height \
 			if controller != null and controller.tunables != null else 1.8
 		figure.build(height, wanted)
 		# A runner carries the hammer; a driver on foot has none.
 		figure.hold_hammer(not driver_side)
-
-	figure.visible = shown
-
-	if shown and controller != null:
-		figure.face(deg_to_rad(controller.state.yaw))
-		if figure.person != null:
-			# The view's pitch: the head and the upper body follow where they look. The rest
-			# of the motion the person measures itself (`auto_animate`).
-			figure.person.set_motion({"aim": deg_to_rad(controller.state.pitch)})
-
-	return shown
 
 
 ## Which of the runner atlases this player wears: their avatar's skin, or the one their id
