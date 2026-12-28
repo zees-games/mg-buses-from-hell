@@ -385,9 +385,8 @@ func drivers() -> Array[BfhPlayer]:
 
 func _players_on(team: int) -> Array[BfhPlayer]:
 	var out: Array[BfhPlayer] = []
-	for id: StringName in players:
-		if int(sides.get(id, 0)) == team:
-			out.append(players[id])
+	if _who != null:
+		out.assign(_who.on(players, sides, team))
 	return out
 
 func _is_alive(key: String) -> bool:

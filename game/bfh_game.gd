@@ -621,9 +621,8 @@ func _step(delta: float) -> void:
 
 	_advance_flashlights()
 
-	for id: StringName in players:
-		var player: BfhPlayer = players[id]
-		player.input_off = spectate != null and spectate.is_roaming(id)
+	if _who != null and spectate != null and spectate.manager != null:
+		_who.roam(players, spectate.manager._views, GSSpectatorView.Mode.ROAMING)
 
 	_walk_players(delta)
 

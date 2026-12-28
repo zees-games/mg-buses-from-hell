@@ -87,6 +87,9 @@ var _touch: BfhTouch = null
 ## matches before it does.
 var _watch_id: int = -1
 
+static var _who: RefCounted = GSNativeHooks.make(&"GSSimSides", "the camera fades no other player's body")
+
+
 func _pointer_ours() -> bool:
 	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
@@ -187,14 +190,7 @@ func toggle_view() -> void:
 
 ## Everybody else, for the camera fade.
 func _other_players() -> Array:
-	var out: Array = []
-	if game == null:
-		return out
-	for id in game.players:
-		var other: Node3D = game.players[id]
-		if other != player and is_instance_valid(other):
-			out.append(other)
-	return out
+	return _who.others(game.players, player) if game != null and _who != null else []
 
 ## Puts [param eye] where a runner who is out is looking. Returns whether it did.
 static func present_spectator_camera(p_game: BfhGame, own: BfhPlayer, eye: Camera3D) -> bool:

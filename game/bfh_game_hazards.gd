@@ -41,6 +41,9 @@ var loading_fn: Callable = Callable()
 ## Whether this instance decides anything. A client sets this false.
 @export var authoritative: bool = true
 
+static var _who: RefCounted = GSNativeHooks.make(&"GSSimSides", "nobody is counted on a side")
+
+
 ## A bus that touched somebody, and what that costs them. `bfh_game_scan.gd` asks gs-sim who is near first; this is the spec.
 func _check_bus_impacts(delta: float) -> void:
 	for instance_id in _bus_ids:
@@ -248,10 +251,7 @@ func _stand_bus(body: RigidBody3D, facing: Vector3, at: Vector3) -> void:
 
 ## Who is driving the bus with this instance id, or an empty name.
 func driver_of(instance_id: int) -> StringName:
-	for id: StringName in players:
-		if ride.vehicle_id_of(id) == instance_id:
-			return id
-	return &""
+	return _who.rider_of(players, ride._rider_vehicle, instance_id) if _who != null and ride != null else &""
 
 ## A barrel went off. gs-props described the blast; this is what it does to people.
 func _on_prop_exploded(
