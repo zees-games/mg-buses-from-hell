@@ -86,7 +86,7 @@ func open_link(parent: Node) -> void:
 	# would add a second, and the live one would be renamed @Node@n and lose every RPC.
 	GSGameLink.attach(link, parent, self, BfhNetLink.NODE_NAME)
 
-## The other end of [method watch_state]: a client is told its own view. Client side.
+## The view in this client's own snapshot (`GSSimBusesSeats.adopt` calls it). Client side.
 func adopt_watch(player_id: StringName, mode: int, target_session: int) -> void:
 	if game == null or game.spectate == null or net == null or net.is_server:
 		return
@@ -124,15 +124,9 @@ func ensure_game_ticked(tick: int) -> void:
 
 	_game_ticked_for = tick
 
-	for session_id in _behaviours:
-		var behaviour: BfhPlayerNet = _behaviours[session_id]
-
-		# Only what a peer sent. A bot has no peer and is driven by the game itself, and
-		# an empty command applied over the top of that would stand it still — which for
-		# a bot DRIVER means a bus that never moves, on the deployment this game is for.
-		if behaviour.player != null and behaviour.identity != null \
-				and behaviour.identity.owner_peer_id > 0:
-			behaviour.player.controller.apply_command(behaviour.last_move.duplicate_command())
+	# Only what a peer sent. A bot has no peer and is driven by the game itself, and an empty command
+	# applied over the top of that would stand it still.
+	BfhSeatWire.commands(_behaviours)
 
 	game.tick_once(tick)
 
@@ -141,49 +135,13 @@ func ensure_game_ticked(tick: int) -> void:
 
 	# The hammer, from the button the command carried. AFTER the movement, because a
 	# hammer is swung from where the player ended the tick.
-	for session_id in _behaviours:
-		_drive_hammer(int(session_id), _behaviours[session_id])
+	BfhSeatWire.swings(_behaviours, game)
 
 	# After the world moved them, before the snapshot is built. A body pulled before the physics step
 	# would replicate where it was last tick — the family's own "produced correctly and consumed by
 	# nothing" one step along: correct data, wrong instant, and nothing errors.
 	BfhPropNet.pull_all(_bodies)
-
-
-## One player's hammer, from the buttons their command carried.
-func _drive_hammer(session_id: int, behaviour: BfhPlayerNet) -> void:
-	if behaviour == null or behaviour.player == null or behaviour.identity == null:
-		return
-	if behaviour.identity.owner_peer_id <= 0:
-		return
-
-	var player := behaviour.player
-	var buttons := behaviour.last_move.buttons
-
-	# A driver's swing button is the horn: somebody whose weapon is the bus has no hammer,
-	# and one button that means "use what you have" is one less control to learn for the
-	# half of the game a player drives every third round. Rate-limited by the world.
-	if player.riding and (buttons & BfhNetCommand.BUTTON_SWING) != 0:
-		game.sound_horn(player)
-		return
-
-	if player.hammer == null or player.riding:
-		return
-	if player.health != null and not player.health.alive:
-		return
-	if (buttons & BfhNetCommand.BUTTON_SWING) == 0:
-		return
-
-	player.hammer.swing(
-		game,
-		player.eye_position(),
-		player.aim_direction(),
-		game.props,
-		game.prop_damage,
-		game.carry,
-		player.player_id,
-		0xFFFFFFF,
-	)
+	BfhSeatWire.seats(_behaviours, _bodies, game.spectate)
 
 # --- The client tick
 

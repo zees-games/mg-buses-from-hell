@@ -228,24 +228,6 @@ func step_controller(tick: int, delta: float) -> void:
 	var _walked: bool = walk.call(&"tick", controller, tick, delta)  # perf-lint: allow dynamic_call an addon script older pins lack
 
 
-## What [GSPropCarry] may be overridden in that a remembered floor would step around.
-const CARRY_HOOKS: PackedStringArray = ["ride", "stand", "velocity_at", "prop_under"]
-
-## The last thing stood on, and whether it is no prop: nothing there carries anybody.
-var _ground_asked := -1
-var _ground_plain := false
-
-## Whether [param ground_id] is floor rather than a prop, asked once per thing stood on. Never with toys to ride.
-func _on_plain_ground(ground_id: int) -> bool:
-	if carry.toys != null:
-		return false
-	if ground_id != _ground_asked:
-		_ground_asked = ground_id
-		_ground_plain = carry.prop_under(ground_id) == null \
-			and not GSNativeHooks.overridden(carry, GSPropCarry, CARRY_HOOKS, "prop riding")
-	return _ground_plain
-
-
 ## Whether the after-move comes from the controller's signal; off while [BfhRows] does it for everybody.
 # hot-script: runs when the rows start or stop being used, not per tick
 func hear_ticks(on: bool) -> void:
@@ -257,33 +239,14 @@ func hear_ticks(on: bool) -> void:
 		controller.simulated.disconnect(_on_simulated)
 
 
-## The after-move by hand. True when what they stand on carries nobody.
-# hot-script: riding a prop is game script, and only for a player who may be on one
-func after_tick() -> bool:
-	_on_simulated(0, controller.state)
-	return carry == null or _on_plain_ground(controller.state.ground_id)
+## The after-move (gs-sim): the node on its feet, and the prop or toy that carries them.
+static var _after: Object = GSNativeHooks.make(&"GSSimBusesTick", "nobody rides a prop")
 
 
-## After the move, which is the only place riding can go.
+## After the move, which is the only place riding can go. The rows do it for everybody in one call instead.
 func _on_simulated(_tick: int, state: GSFpsState) -> void:
-	global_position = state.position
-
-	if carry == null or _on_plain_ground(state.ground_id):
-		return
-
-	# [b]`ground_id` is the whole mechanism, and it is deliberately not simulation state.[/b]
-	# `GSFpsState` documents it as a local physics handle whose value differs between machines — which
-	# is exactly right for this: riding is resolved per frame from a handle each machine has, rather.
-	var lift := carry.ride(state.ground_id, state.position, mass_kg, delta_for_tick())
-
-	if lift == Vector3.ZERO:
-		return
-
-	global_position += lift
-
-	# Written back into the state as well as onto the node.
-	state.position = global_position
-	carried_metres += lift.length()
+	if _after != null:
+		_after.call(&"after_move", self, state)  # perf-lint: allow dynamic_call the library is optional
 
 
 func delta_for_tick() -> float:
@@ -309,6 +272,11 @@ func set_riding(value: bool) -> void:
 		return
 
 	riding = value
+	_riding_changed()
+
+
+## [member riding] was just written, here or by a snapshot.
+func _riding_changed() -> void:
 	controller.state.velocity = Vector3.ZERO
 
 	if not riding:

@@ -288,19 +288,3 @@ func _on_noise(id: StringName, at: Vector3) -> void:
 ## and a client that draws notices draws this with nothing added.
 func _on_earned(player_id: StringName, title: String, points: int) -> void:
 	notice(peer_for_player(session_of(player_id)), "Achievement unlocked: %s (+%d)" % [title, points])
-
-# --- Where a runner who is out looks
-
-## The view [param player_id] is in, as `(mode, target session)`, for their own snapshot.
-## Server side; `BfhPlayerNet.pull` reads it. Zeroes when they are playing.
-func watch_state(player_id: StringName) -> Vector2i:
-	if game == null or game.spectate == null or net == null or not net.is_server:
-		return Vector2i.ZERO
-
-	var mode := game.spectate.mode_of(player_id)
-
-	if mode == 0:
-		return Vector2i.ZERO
-
-	var target := game.spectate.target_of(player_id)
-	return Vector2i(mode, session_of(target) if target != &"" else 0)
