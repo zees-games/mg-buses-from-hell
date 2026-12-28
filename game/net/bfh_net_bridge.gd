@@ -105,131 +105,35 @@ func ask_watch(ask: int) -> void:
 # --- Server: the tick
 
 func server_tick(tick: int) -> void:
-	_tick = tick
-	_game_ticked_for = -1
+	var native := BfhSeatWire.match_net()
 
-	if net != null:
-		net.server_tick(tick)
+	if native != null:
+		native.call(&"server_tick", self, tick, CLOCK_EVERY, BfhEvents.Kind.CLOCK)  # perf-lint: allow dynamic_call the library is optional
 
-	# Belt and braces: `net.server_tick` drives the entities, and the first player behaviour through
-	# calls `ensure_game_ticked`.
-	ensure_game_ticked(tick)
-
-	if tick % CLOCK_EVERY == 0:
-		_broadcast(BfhEvents.Kind.CLOCK, _clock_bytes())
-
+## The whole world, once a tick, whoever asks first.
 func ensure_game_ticked(tick: int) -> void:
-	if _game_ticked_for == tick or game == null:
-		return
+	var native := BfhSeatWire.match_net()
 
-	_game_ticked_for = tick
-
-	# Only what a peer sent. A bot has no peer and is driven by the game itself, and an empty command
-	# applied over the top of that would stand it still.
-	BfhSeatWire.commands(_behaviours)
-
-	game.tick_once(tick)
-
-	# The toys where the physics left them, before the snapshot.
-	GSGameToyNet.pull_list(_toy_nets)
-
-	# The hammer, from the button the command carried. AFTER the movement, because a
-	# hammer is swung from where the player ended the tick.
-	BfhSeatWire.swings(_behaviours, game)
-
-	# After the world moved them, before the snapshot is built. A body pulled before the physics step
-	# would replicate where it was last tick — the family's own "produced correctly and consumed by
-	# nothing" one step along: correct data, wrong instant, and nothing errors.
-	BfhPropNet.pull_all(_bodies)
-	BfhSeatWire.seats(_behaviours, _bodies, game.spectate)
+	if native != null:
+		native.call(&"ensure_ticked", self, tick)  # perf-lint: allow dynamic_call the library is optional
 
 # --- The client tick
 
 func client_tick(tick: int, command: GSFpsCommand) -> void:
-	if net == null or net.is_server or game == null:
-		return
+	var native := BfhSeatWire.match_net()
 
-	_tick = tick
-
-	var packet := BfhNetCommand.new()
-	packet.tick = tick
-	packet.delta = net.clock.tick_duration()
-	packet.move = command if command != null else GSFpsCommand.new()
-
-	# Into the local history BEFORE predicting: reconciliation replays it.
-	net.local_inputs().push(packet)
-
-	# The behaviour simulates from `last_move` on a fresh tick and on a replayed one
-	# alike — the predictor's replay sets it through `_net_apply_input`, and this is the
-	# fresh tick's equivalent.
-	var mine: BfhPlayerNet = _behaviours.get(local_player_id)
-
-	if mine != null:
-		mine.last_move = packet.move
-
-		# The local hammer's cooldown, which is drawn and not decided. The server owns
-		# whether a swing happened; this is what stops the crosshair saying "ready" for
-		# half a second after a swing the server has already taken.
-		if mine.player != null and mine.player.hammer != null:
-			mine.player.hammer.advance(net.clock.tick_duration())
-
-	if link != null:
-		var payload := net.encode_ack()
-		var writer := GSNetWriter.new()
-		GSNetInput.write_batch(writer, _input_copies(packet))
-		payload.append_array(writer.to_bytes())
-		link.send_input(payload)
-
-	# One predicted player, and nothing else: the crates and the buses are drawn from
-	# snapshots and are never simulated here.
-	if _client_ticked_for != tick:
-		_client_ticked_for = tick
-
-		# Through the predictor, which remembers each tick: a snapshot can only skip its replay when the
-		# tick it describes was remembered.
-		net.predict_tick(tick, packet)
-
-		# The clock a client shows, advanced between the twice-a-second messages that
-		# correct it. Without this the round timer on a client ticks in half-second steps.
-		game.round_elapsed += net.clock.tick_duration()
+	if native != null:
+		native.call(&"client_tick", self, tick, command if command != null else GSFpsCommand.new(), INPUT_COPIES)  # perf-lint: allow dynamic_call the library is optional
 
 # --- Receiving
 
-## [param packet] and the commands before it from the local replay history, oldest first,
-## for one input packet. See [constant INPUT_COPIES].
-func _input_copies(packet: GSNetInput) -> Array:
-	var batch: Array = Array(net.local_inputs().recent(INPUT_COPIES, packet.tick - 1))
-	batch = batch.slice(maxi(0, batch.size() - (INPUT_COPIES - 1)))
-	batch.append(packet)
-	return batch
-
 func receive_input(peer_id: int, payload: PackedByteArray) -> GSResult:
-	if net == null or not net.is_server:
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "Only the server takes input.")
-	if not _player_of_peer.has(peer_id):
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "That peer has no player.")
-	if payload.size() <= ACK_BYTES:
-		return GSResult.fail(GSError.CODE_PARSE, "Input packet is too short.")
+	var native := BfhSeatWire.match_net()
 
-	net.receive_ack_payload(peer_id, payload.slice(0, ACK_BYTES))
+	if native == null:
+		return GSResult.fail(GSError.CODE_FORBIDDEN, "No native match code.")
 
-	# A batch: this tick's command and the ones before it (see [constant INPUT_COPIES]).
-	# Copies of ticks already simulated are skipped rather than pushed, or each would count
-	# as a late input; the packet's own tick is always pushed, so a late one still counts.
-	var batch := GSNetInput.read_batch(
-		GSNetReader.new(payload.slice(ACK_BYTES)),
-		func() -> GSNetInput: return BfhNetCommand.new()
-	)
-	if batch.is_empty():
-		return GSResult.fail(GSError.CODE_PARSE, "Input packet carries no command.")
-	var buffer := net.input_buffer_for(peer_id)
-	var newest := batch[batch.size() - 1]
-	var pushed := GSResult.success(false)
-	for input in batch:
-		if input != newest and input.tick <= buffer.last_consumed_tick():
-			continue
-		pushed = buffer.push(input)
-	return pushed
+	return native.call(&"receive_input", net, _player_of_peer, peer_id, payload, ACK_BYTES)  # perf-lint: allow dynamic_call the library is optional
 
 ## One routed line to one peer. What [GSGameServices] sends through, via the link.
 func send_chat(peer_id: int, wire: Dictionary) -> void:

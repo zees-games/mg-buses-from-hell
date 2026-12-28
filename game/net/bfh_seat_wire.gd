@@ -4,6 +4,7 @@ extends RefCounted
 ## `[target, op, source, a, b]`.
 
 const BfhNetCommand := preload("bfh_net_command.gd")
+const BfhPropNet := preload("bfh_prop_net.gd")
 
 ## What the world left a player as, onto the behaviour.
 const PULLS: Array[Array] = []
@@ -33,6 +34,7 @@ const COMMANDS: Array[Array] = []
 static var _wire: Object = null
 ## Which bus, whom they watch, and the swings: what needs the world and not one player.
 static var _seats: Object = GSNativeHooks.make(&"GSSimBusesSeats", "no hammer swings and nobody is seen in a bus")
+static var _net: Object = null
 
 
 ## The one wire every behaviour shares, or null without the library.
@@ -45,12 +47,19 @@ static func wire() -> Object:
 	return _wire
 
 
-## The commands the peers sent, onto their players. A bot has no peer and is left alone.
-static func commands(behaviours: Dictionary) -> void:
-	var native := wire()
+## The bridge's tick on both ends and a predicted player's step, all in gs-sim, or null without the library.
+static func match_net() -> Object:
+	if _net == null:
+		_net = GSNativeHooks.make(&"GSSimBusesNet", "no match ticks: nobody moves and no input is sent or read")
 
-	if native != null:
-		native.call(&"commands", behaviours)  # perf-lint: allow dynamic_call the library is optional
+		if _net != null:
+			var kit := [
+				func() -> GSNetInput: return BfhNetCommand.new(),
+				GSNetInput, GSNetWriter, GSNetReader, GSResult,
+			]
+			_net.call(&"setup", wire(), kit, _seats, GSGameToyNet, BfhPropNet, BfhNetCommand.BUTTON_SWING)  # perf-lint: allow dynamic_call the library is optional
+
+	return _net
 
 
 ## One player, on registration or after a tick.
@@ -75,18 +84,6 @@ static func interpolated(behaviour: GSNetBehaviour) -> void:
 
 	if native != null:
 		native.call(&"interpolated", behaviour, GSFpsNetSync.timer_scale)  # perf-lint: allow dynamic_call the library is optional
-
-
-## Everybody's swing button, after the world moved: a driver's is the horn.
-static func swings(behaviours: Dictionary, game: Node) -> void:
-	if _seats != null:
-		_seats.call(&"swings", behaviours, game, BfhNetCommand.BUTTON_SWING)  # perf-lint: allow dynamic_call the library is optional
-
-
-## Everybody's bus and view onto the wire, last before the snapshot. [param bodies] are the replicated props by net id.
-static func seats(behaviours: Dictionary, bodies: Dictionary, spectate: Object) -> void:
-	if _seats != null:
-		_seats.call(&"pull", behaviours, bodies, spectate)  # perf-lint: allow dynamic_call the library is optional
 
 
 ## One snapshot's bus and view, onto a client's player.

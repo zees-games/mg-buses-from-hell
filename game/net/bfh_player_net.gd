@@ -100,31 +100,20 @@ func _register_net_vars() -> void:
 
 
 func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	var command := input as BfhNetCommand
-	if command != null:
-		last_move = command.move
+	var native := BfhSeatWire.match_net()
+
+	if native != null:
+		native.call(&"apply_input", self, input)  # perf-lint: allow dynamic_call the library is optional
 
 
 ## On the authority the whole game ticks as one — every player moves, then the buses are driven,
 ## then what a bus hit is decided — so the first behaviour through drives the whole world and the
 ## rest find it done.
 func _net_simulate(tick: int, delta: float) -> void:
-	if player == null:
-		return
+	var native := BfhSeatWire.match_net()
 
-	if identity != null and identity.is_authoritative:
-		if bridge != null:
-			bridge.ensure_game_ticked(tick)
-	elif player.riding:
-		# [b]A rider is not predicted, because a rider is not walking.[/b] The controller is the thing
-		# that would be predicting and while its owner is in a bus it has no answer to predict: the bus's
-		# position comes from the server, it is not reproducible across machines, and a controller.
-		player.controller.apply_command(last_move.duplicate_command())
-	else:
-		player.controller.apply_command(last_move.duplicate_command())
-		player.controller.simulate_tick(tick, delta)
-
-	pull()
+	if native != null:
+		native.call(&"simulate", self, tick, delta, GSFpsNetSync.timer_scale)  # perf-lint: allow dynamic_call the library is optional
 
 
 ## What the simulation left this player as, onto the wire's columns, all in gs-sim. Ping, warps and whatever else only the server
