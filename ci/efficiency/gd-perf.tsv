@@ -56,7 +56,6 @@ game/bfh_client_chat.gd::_on_chat_received::untyped_array	1
 game/bfh_client_chat.gd::_on_server_line::untyped_array	1
 game/bfh_client_chat.gd::_process::alloc	1
 game/bfh_client_chat.gd::describe::untyped_array	1
-game/bfh_client_flashlight.gd::_present_flashlights::alloc	2
 game/bfh_client_round_end.gd::_reveal_round::alloc	3
 game/bfh_client_round_end.gd::_reveal_round::string_build	1
 game/bfh_client_round_end.gd::_reveal_round::untyped_array	1

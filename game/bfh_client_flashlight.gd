@@ -9,17 +9,15 @@ const BUS_BEAM_RISE := 2.6
 var flash: GSFlashlight = null
 var flash_crowd: GSFlashlightCrowd = null
 var _flash_msec := -100000
-## The bowl the cached [member _flash_allowed] was worked out for (the answer only changes with the bowl or the settings, so it is asked again every second, not every frame).
-var _flash_allowed_bowl: StringName = &""
-var _flash_allowed_left := 0.0
-var _flash_allowed := false
+## gs-sim's `GSSimEyeLight`: our own light follows the server, and players who left lose theirs.
+var _eye_light: RefCounted = GSNativeHooks.make(&"GSSimEyeLight", "the flashlight does not follow the server")
 ## Everybody's beam, placed in gs-sim.
 var _beams: RefCounted = ClassDB.instantiate(&"GSSimPlayerBeams")
 
 
 func _process(delta: float) -> void:
 	super(delta)
-	_present_flashlights(delta)
+	_present_flashlights()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -53,49 +51,34 @@ func _flash_audio_ref() -> GSNodeRef:
 
 
 ## The light on the eye follows the server's state (but not for 0.4 s after our own switch, which is shown at once); everybody else's beam, and ours when the camera is not our eye, comes from the crowd.
-func _present_flashlights(delta: float) -> void:
+func _present_flashlights() -> void:
 	if camera == null or player == null or game == null:
 		return
+	if flash == null or not is_instance_valid(flash) or flash_crowd == null:
+		_make_flashlights()
 
-	var cfg := game.flashlight_conf()
-	_flash_allowed_left -= delta
-	if _flash_allowed_left <= 0.0 or _flash_allowed_bowl != game.bowl_id:
-		_flash_allowed_left = 1.0
-		_flash_allowed_bowl = game.bowl_id
-		_flash_allowed = GSFlashlightRules.allowed_on(cfg, String(game.bowl_id))
-	var allowed := _flash_allowed
+	var own_eye := _eye_is_ours()
+	var allowed: bool = _eye_light != null and _eye_light.step(flash, flash_crowd, player, game.players, camera, own_eye, String(game.bowl_id), _flash_msec)
+	_beams.call(&"place", game.players, player if own_eye else null, allowed, Vector2.ONE * BfhPlayer.EYE_HEIGHT, BUS_BEAM_RISE, flash_crowd)
 
+
+## The light on the eye and the crowd that draws everybody else's, whichever is missing.
+func _make_flashlights() -> void:
 	if flash == null or not is_instance_valid(flash):
 		flash = GSFlashlight.new()
 		flash.name = "Flashlight"
-		flash.config = cfg
+		flash.config = game.flashlight_conf()
 		flash.handle_input = false
 		flash.authoritative = false
 		flash.audio = _flash_audio_ref()
-		if not flash.switch_requested.is_connected(_on_flash_switch):
-			flash.switch_requested.connect(_on_flash_switch)
+		flash.switch_requested.connect(_on_flash_switch)
 		camera.add_child(flash)
-
-	flash.allowed = allowed
-
 	if flash_crowd == null:
 		flash_crowd = GSFlashlightCrowd.new()
 		flash_crowd.name = "Flashlights"
-		flash_crowd.config = cfg
+		flash_crowd.config = game.flashlight_conf()
 		flash_crowd.audio = _flash_audio_ref()
 		add_child(flash_crowd)
-
-	var own_eye := _eye_is_ours()
-	var lit := player.flashlight and player.health != null and player.health.alive and own_eye
-
-	if own_eye and Time.get_ticks_msec() - _flash_msec > 400:
-		flash.apply_state({"on": lit})
-	elif not own_eye:
-		flash.apply_state({"on": false})
-
-	flash_crowd.set_viewer(camera.global_position)
-
-	_beams.call(&"place", game.players, player if own_eye else null, allowed, Vector2.ONE * BfhPlayer.EYE_HEIGHT, BUS_BEAM_RISE, flash_crowd)
 
 
 ## Our own switch: shown at once, asked of the server (or done here, offline).
