@@ -168,19 +168,11 @@ const RAMP_STRIP_PAST := 3.0
 const RAMP_TURN_NEAREST := 5.0
 
 ## The clear floor round [param at], in metres: to the nearest obstacle's surface, the
-## ramp's slab, the deck's face or the wall, whichever is closest.
+## ramp's slab, the deck's face or the wall, whichever is closest. The wall alone without gs-sim.
 func floor_clear_at(at: Vector3) -> float:
 	if _has_roads():
 		return _roads.call(&"clear_at", at) # perf-lint: allow dynamic_call one per question, for a loop over the obstacles
-	var nearest := radius - Vector2(at.x, at.z).length()
-	for i in range(_obstacles.size()):
-		var axis := Vector2(at.x - _obstacles[i].x, at.z - _obstacles[i].z).length()
-		nearest = minf(nearest, axis - _obstacle_radii[i])
-	var deck_z := -(radius - LEDGE_DEPTH)
-	if _ramp != null:
-		nearest = minf(nearest,
-			_to_box(at, -RAMP_WIDTH * 0.5, RAMP_WIDTH * 0.5, deck_z, ramp_foot().z))
-	return minf(nearest, _to_box(at, -LEDGE_WIDTH * 0.5, LEDGE_WIDTH * 0.5, -radius, deck_z))
+	return radius - Vector2(at.x, at.z).length()
 
 ## Where a bus that faces away from the ramp turns round to go up it: the point on the centreline,
 ## between [constant RAMP_TURN_NEAREST] and [constant RAMP_LINE_UP] in front of the foot, with the
@@ -201,11 +193,8 @@ func ramp_turn_point() -> Vector3:
 
 ## What a game may override that gs-sim's `GSSimBusRoads` would step around.
 const ROADS_HOOKS: PackedStringArray = [
-	"_round_the_obstacles", "_beside", "_clearance", "_room_at", "floor_clear_at", "_to_box", "ramp_foot",
+	"_round_the_obstacles", "floor_clear_at", "ramp_foot",
 ]
-
-## Off asks the script every time.
-var native_roads := true
 
 var _roads: RefCounted = null
 var _roads_asked := false
@@ -216,8 +205,6 @@ var _roads_radius := 0.0
 
 ## Whether the library answers for this bowl as it stands now; hands it the bowl again when that changed.
 func _has_roads() -> bool:
-	if not native_roads:
-		return false
 	if not _roads_asked:
 		_roads_asked = true
 		if GSSim.has(&"bus_roads") and not GSNativeHooks.overridden(self, _shipped_script(), ROADS_HOOKS, "bus roads"):
@@ -247,89 +234,14 @@ func _shipped_script() -> Script:
 	return at
 
 func _round_the_obstacles(from: Vector3, target: Vector3) -> Vector3:
-	if _obstacles.is_empty():
+	if _obstacles.is_empty() or not _has_roads():
 		return target
-	if _has_roads():
-		return _roads.call(&"round", from, target, steer_clearance) # perf-lint: allow dynamic_call one per question, for a loop over the obstacles
-
-	var line := target - from
-	line.y = 0.0
-
-	var distance := line.length()
-	if distance < 0.5:
-		return target
-
-	var forward := line / distance
-	# Right-hand normal in Godot's frame.
-	var right := Vector3(-forward.z, 0.0, forward.x)
-
-	var blocking := -1
-	var nearest := INF
-	var offset := 0.0
-
-	for i in range(_obstacles.size()):
-		var to_pillar := _obstacles[i] - from
-		to_pillar.y = 0.0
-
-		var along := to_pillar.dot(forward)
-		# Behind the bus, or past where it is going: not in the way.
-		if along <= 0.0 or along > distance:
-			continue
-
-		if absf(to_pillar.dot(right)) > _clearance(i):
-			continue
-
-		if along < nearest:
-			nearest = along
-			blocking = i
-			offset = to_pillar.dot(right)
-
-	if blocking < 0:
-		return target
-
-	# Pass on the far side from the pillar's own offset: a pillar sitting left of the
-	# line is one to go right of. Dead ahead is the one case with no answer in the
-	# geometry, so it picks a side rather than splitting the difference and hitting it.
-	var away := -signf(offset) if absf(offset) > 0.05 else 1.0
-
-	# Two staggered rows are never that; the hook past the dog-leg is three pillars in a triangle, and
-	# the waypoint beside one of them is inside the next.
-	var preferred := _beside(blocking, right, away)
-	var other := _beside(blocking, right, -away)
-
-	if _room_at(other, blocking) > _room_at(preferred, blocking) + 0.01:
-		preferred = other
-
-	return Vector3(preferred.x, target.y, preferred.z)
-
-## The waypoint one bus-width to [param away] of obstacle [param blocking].
-func _beside(blocking: int, right: Vector3, away: float) -> Vector3:
-	return _obstacles[blocking] + right * away * _clearance(blocking)
-
-## How far from obstacle [param index]'s axis a bus has to pass to miss it.
-func _clearance(index: int) -> float:
-	return _obstacle_radii[index] + steer_clearance
+	return _roads.call(&"round", from, target, steer_clearance) # perf-lint: allow dynamic_call one per question, for a loop over the obstacles
 
 ## How far past an obstacle's surface the steering keeps a bot bus: [constant PILLAR_CLEARANCE]
 ## unless `BfhConfig.bot_steer_clearance` says otherwise, which the world writes here before each
 ## bot steers.
 var steer_clearance: float = PILLAR_CLEARANCE
-
-## How much room there is at [param at], to the nearest obstacle that is not [param blocking].
-func _room_at(at: Vector3, blocking: int) -> float:
-	var room := INF
-
-	for i in range(_obstacles.size()):
-		if i == blocking:
-			continue
-
-		room = minf(
-			room,
-			Vector2(at.x - _obstacles[i].x, at.z - _obstacles[i].z).length()
-				- _obstacle_radii[i],
-		)
-
-	return room
 
 func _box(
 	parent: Node3D,

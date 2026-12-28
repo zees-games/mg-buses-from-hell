@@ -1,7 +1,7 @@
 extends "bfh_game_hazards.gd"
 ## The buses' turn with gs-sim's `GSSimBuses`: one call a tick answers which runners and props each bus is near, and the
-## script tests only those, in its own order. The script turn (`bfh_game_hazards.gd`) runs with no library, for a game that
-## overrides one of [constant BUS_HOOKS], and for the buses after one whose hit, break or clearing moved the world.
+## script tests only those, in its own order. The script turn (`bfh_game_hazards.gd`) runs for a game that overrides one of
+## [constant BUS_HOOKS] and for the buses after one whose hit, break or clearing moved the world. No library: no turns.
 
 ## What a game may override that the native scan would step around.
 const BUS_HOOKS: PackedStringArray = [
@@ -9,18 +9,10 @@ const BUS_HOOKS: PackedStringArray = [
 	"_break_props_under", "_is_under", "_strike", "_clear_props_under", "_unstick", "_upright",
 ]
 
-## Off runs every turn in script.
-var native_buses := true
-
-## Asks the script the same question after each scan, over every pair, and counts what the scan left out.
-var compare_buses := false
-
-## Scans made, turns taken from one, turns run in script, pairs handed back; pairs compared and pairs left out wrongly.
-var bus_counts: Dictionary[StringName, int] = {
-	&"scans": 0, &"native_turns": 0, &"script_turns": 0, &"candidates": 0, &"compared": 0, &"missed": 0}
-
 var _scan: RefCounted = null
 var _scan_asked := false
+## The game has bus rules of its own: its turns run in script.
+var _scan_overridden := false
 ## The live list whose bodies the library holds.
 var _scan_props: Array[GSPropInstance] = []
 var _scan_buses: Array[GSVehicleInstance] = []
@@ -36,9 +28,9 @@ var _scan_stale := false
 
 
 func _check_bus_impacts(delta: float) -> void:
-	if not native_buses or not _has_scan():
-		bus_counts[&"script_turns"] += _bus_ids.size()
-		super(delta)
+	if not _has_scan():
+		if _scan_overridden:
+			super(delta)
 		return
 
 	_gather_scan()
@@ -49,10 +41,8 @@ func _check_bus_impacts(delta: float) -> void:
 	var cursor := 0
 	for row in _scan_buses.size():
 		if _scan_stale:
-			bus_counts[&"script_turns"] += 1
 			_bus_turn(_scan_buses[row].instance_id, delta)
 		else:
-			bus_counts[&"native_turns"] += 1
 			cursor = _scanned_turn(row, cursor, delta)
 
 
@@ -60,7 +50,8 @@ func _check_bus_impacts(delta: float) -> void:
 func _has_scan() -> bool:
 	if not _scan_asked:
 		_scan_asked = true
-		if GSSim.has(&"buses") and not GSNativeHooks.overridden(self, _stock_script(), BUS_HOOKS, "buses"):
+		_scan_overridden = GSNativeHooks.overridden(self, _stock_script(), BUS_HOOKS, "buses")
+		if not _scan_overridden and GSSim.has(&"buses"):
 			_scan = ClassDB.instantiate(GSSim.MODULES.get(&"buses", &""))  # perf-lint: allow dynamic_call made once; MODULES.get keeps an older gs-sim parsing
 	return _scan != null
 
@@ -110,10 +101,6 @@ func _ask_scan() -> void:
 		var _held: int = _scan.call(&"set_props", live) # perf-lint: allow dynamic_call only when the props changed
 	var half := Vector3(BUS_HALF_WIDTH, BUS_HALF_HEIGHT, BUS_HALF_LENGTH)
 	_scan_rows = _scan.call(&"scan", _scan_bodies, _scan_speeds, _scan_feet, BUS_REACH, half, BUS_BREAK_SPEED) # perf-lint: allow dynamic_call one a tick
-	bus_counts[&"scans"] += 1
-	bus_counts[&"candidates"] += _scan_rows.size() - 2 * _scan_buses.size()
-	if compare_buses:
-		_compare_scan()
 
 
 ## One bus's turn over the scan's rows from [param cursor]; returns where the next bus's start.
@@ -152,27 +139,3 @@ func _scanned_turn(row: int, cursor: int, delta: float) -> int:
 func _clear_props_under(bus: GSVehicleInstance, by: StringName) -> void:
 	_scan_stale = true
 	super(bus, by)
-
-
-## Every pair the script's own bounds accept has to be in the scan's rows.
-func _compare_scan() -> void:
-	var cursor := 0
-	for row in _scan_buses.size():
-		var at := _scan_bodies[row].global_position
-		var last := cursor + _scan_rows[cursor]
-		var near := _scan_rows.slice(cursor + 1, last + 1)
-		for i in _scan_feet.size():
-			if (_scan_feet[i] - at).length() <= BUS_REACH and not near.has(i):
-				bus_counts[&"missed"] += 1
-		cursor = last + 1
-
-		last = cursor + _scan_rows[cursor]
-		near = _scan_rows.slice(cursor + 1, last + 1)
-		bus_counts[&"compared"] += _scan_feet.size()
-		if _scan_speeds[row] >= BUS_BREAK_SPEED:
-			var into_bus := _scan_bodies[row].global_transform.affine_inverse()
-			bus_counts[&"compared"] += _scan_props.size()
-			for i in _scan_props.size():
-				if _is_under(_scan_props[i], into_bus) and not near.has(i):
-					bus_counts[&"missed"] += 1
-		cursor = last + 1
