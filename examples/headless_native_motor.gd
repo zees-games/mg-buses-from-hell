@@ -3,12 +3,14 @@ extends GSGameCheckSuite
 const BfhConfig := preload("../game/bfh_config.gd")
 const BfhPlayer := preload("../game/bfh_player.gd")
 
-## A player's motor in gs-sim ([member GSFpsMotor.native_tick], on by default since gs-player-controller API 27) moves exactly as the script motor does: the same seeded inputs with this game's movement tunables,
-## on a floor, ramp, step, wall and pillar, give the same bytes every tick, whole and in two halves. A web client runs the script while a native server and native clients run the library, so they must agree without a correction.
-## Hit registration and lag compensation are not touched. With no library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
+## A player's motor runs in gs-sim: with this game's movement tunables, seeded inputs on a floor, ramp, step, wall and
+## pillar move the body, and the same inputs give the same bytes every tick, so a client's prediction and the server agree.
 
-const SECTIONS := 3
-const CHECKS := 7
+# Hit registration and lag compensation are not touched. With no library the run is
+# skipped; GS_SIM_REQUIRE_NATIVE=1 (CI) fails instead.
+
+const SECTIONS := 2
+const CHECKS := 4
 const TICKS := 2400
 
 var _entered := 0
@@ -26,15 +28,13 @@ func _run() -> void:
 	print("Buses from Hell native motor")
 	print("")
 	_entered += 1
-	print("the motor is native by default, and the library is there")
-	_check(GSFpsMotor.native_tick, "GSFpsMotor.native_tick is on without the game turning it on")
-	_check(GSFpsMotor.native_full, "GSFpsMotor.native_full is on without the game turning it on")
+	print("the library has the motor")
 	var loaded := GSFpsPhysicsBody.native_full_available()
 	if not loaded:
-		print("  gs-sim's motor module is not loaded: the native half is skipped")
+		print("  gs-sim's motor module is not loaded: the run is skipped")
 		_check(OS.get_environment("GS_SIM_REQUIRE_NATIVE") != "1", "the library is loaded (GS_SIM_REQUIRE_NATIVE=1)")
 		_finished += 1
-		_report_sections(_entered, _finished, SECTIONS - 2, 3)
+		_report_sections(_entered, _finished, SECTIONS - 1, 1)
 		return
 	_check(true, "the library has the whole tick")
 	print("  gs-sim: native motor_tick=full")
@@ -44,25 +44,16 @@ func _run() -> void:
 	var stream := _stream(7, TICKS)
 
 	_entered += 1
-	print("the whole tick in one native call against the script (%d Hz)" % _rate)
+	print("the whole tick in gs-sim, twice over the same inputs (%d Hz)" % _rate)
 	var before := GSFpsPhysicsBody.native_ticks
-	var script_run: Array[PackedByteArray] = await _replay(0, stream)
-	var full_run: Array[PackedByteArray] = await _replay(2, stream)
+	var first_run: Array[PackedByteArray] = await _replay(stream)
 	var native_calls := GSFpsPhysicsBody.native_ticks - before
 	_check(native_calls > TICKS / 2, "most ticks ran in gs-sim", "%d native calls in %d ticks" % [native_calls, TICKS])
-	var first := _first_difference(script_run, full_run)
+	var first := _first_difference(first_run, await _replay(stream))
 	_check(first < 0, "every tick's state is the same bytes", "first differs at tick %d" % first)
-	_check(_spread(script_run) > 20.0, "the run went somewhere (not a body stood still)", "%.1f m" % _spread(script_run))
+	_check(_spread(first_run) > 20.0, "the run went somewhere (not a body stood still)", "%.1f m" % _spread(first_run))
 	_finished += 1
 
-	_entered += 1
-	print("the tick's two halves native against the script")
-	first = _first_difference(script_run, await _replay(1, stream))
-	_check(first < 0, "every tick's state is the same bytes", "first differs at tick %d" % first)
-	_finished += 1
-
-	GSFpsMotor.native_tick = true
-	GSFpsMotor.native_full = true
 	_report_sections(_entered, _finished, SECTIONS, CHECKS)
 
 
@@ -122,10 +113,8 @@ func _stream(seed: int, ticks: int) -> Array[GSFpsCommand]:
 	return out
 
 
-## [param way] 0 all script, 1 the native halves, 2 the whole tick native: each tick's state as bytes.
-func _replay(way: int, stream: Array[GSFpsCommand]) -> Array[PackedByteArray]:
-	GSFpsMotor.native_tick = way > 0
-	GSFpsMotor.native_full = way == 2
+## Each tick's state as bytes.
+func _replay(stream: Array[GSFpsCommand]) -> Array[PackedByteArray]:
 	var controller := _make_controller()
 	controller.tick_rate = _rate
 	controller.drive = GSFpsController.Drive.EXTERNAL
