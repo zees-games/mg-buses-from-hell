@@ -137,8 +137,7 @@ func ensure_game_ticked(tick: int) -> void:
 	game.tick_once(tick)
 
 	# The toys where the physics left them, before the snapshot.
-	for behaviour: GSGameToyNet in _toy_nets:
-		behaviour.pull()
+	GSGameToyNet.pull_list(_toy_nets)
 
 	# The hammer, from the button the command carried. AFTER the movement, because a
 	# hammer is swung from where the player ended the tick.
