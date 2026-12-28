@@ -24,6 +24,9 @@ const CHANNEL := "bfh.client"
 ## How many bot drivers the offline bowl gets. One bus is a game; two is a demonstration.
 @export_range(0, 8, 1) var offline_bots: int = 1
 
+## gs-sim's camera on this client's own eyes (`GSSimEyeRig`), made on first use.
+var _eyes: RefCounted = null
+
 var player: BfhPlayer = null
 var camera: Camera3D = null
 
@@ -163,16 +166,12 @@ func _process(delta: float) -> void:
 			0.0, BfhPlayer.EYE_HEIGHT + (0.9 if player.riding else 0.0), 0.0
 		))
 
-	# Drawn every FRAME from the controller's own interpolated view, not once per tick.
-	var state := player.controller.state
-	camera.rotation = Vector3(deg_to_rad(state.pitch), deg_to_rad(state.yaw), 0.0)
-
-	# [b]And the position, which the angles above never needed.[/b] The camera hangs off the player's
-	# node and the node only moves on a tick, so a camera left there advances in steps while everybody
-	# it is looking at is now interpolated every frame — a runner watching another runner alongside.
-	if not player.riding:
-		camera.global_position = player.controller.render_state().position \
-			+ Vector3(0.0, BfhPlayer.EYE_HEIGHT, 0.0)
+	# Turned and placed by gs-sim every FRAME, between the last two ticks: a camera left on the player's node, which only
+	# moves on a tick, advances in steps. A rider is carried by the bus's own node.
+	if _eyes == null:
+		_eyes = GSNativeHooks.make(&"GSSimEyeRig", "the camera does not follow the player")
+	if _eyes != null:
+		var _speed: float = _eyes.call(&"place", player, camera, BfhPlayer.EYE_HEIGHT, Vector2.ZERO, not player.riding)  # perf-lint: allow dynamic_call the library is optional
 
 	_place_third_person(delta)
 
