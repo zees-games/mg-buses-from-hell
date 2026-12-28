@@ -4,10 +4,23 @@ extends "bfh_game_scan.gd"
 
 ## What a game may override to choose whom the bots chase; its own list is then handed over each tick.
 const CHASE_HOOKS: PackedStringArray = ["runners", "_players_on"]
+## What a game may override to choose one bot's quarry, and to drive one bot's bus itself.
+const QUARRY_HOOKS: PackedStringArray = ["_nearest_runner"]
+const DRIVE_HOOKS: PackedStringArray = ["_autopilot"]
+## Steps of the drivers and of the buses' clocks that run inside the library: an override of one is reported.
+const DRIVE_STEPS: PackedStringArray = [
+	"_set_pace", "_ensure_autopilot", "_horn_at_the_quarry", "_bound_for_the_ramp", "_back_off", "_street_path",
+	"_turn_for_the_ramp", "_turn_round_for_the_ramp", "_ramp_turn_plan", "_ramp_turn_arrived", "_ramp_turn_begin_legs",
+	"_ramp_turn_next_phase", "_ramp_turn_line", "_ramp_turn_legs", "_ramp_line_forward", "_end_blocked", "_bot_lead",
+	"_round_the_blocks", "_block_ahead", "block_positions", "_hold_runners",
+]
+const CLOCK_STEPS: PackedStringArray = ["_unstick", "_upright"]
 
 var _lookout: RefCounted = null
 var _lookout_asked := false
 var _own_chase := false
+var _own_quarry := false
+var _own_drive := false
 ## The live list whose blocks the library holds.
 var _lookout_props: Array[GSPropInstance] = []
 ## The bowl the pilot was handed.
@@ -22,9 +35,62 @@ func _drive_buses(delta: float) -> void:
 	_set_pilot()
 	# perf-lint: allow dynamic_call one a tick
 	var horns: Array = _pilot.call(&"drive", arena, players, ride._rider_vehicle, vehicles._vehicles, sides,
-		runners() if _own_chase else null, arena.routes_through_streets(), delta)
+		_chased(), arena.routes_through_streets(), delta)
 	for key: Variant in horns:
 		var _sounded := sound_horn(players[key])
+	if _own_drive:
+		_drive_own(delta)
+
+
+## Whom the bots chase: null for the library to gather the runners, a game's own list, or a game's own pick for each bot.
+func _chased() -> Variant:
+	if _own_quarry and not _own_drive:
+		var picked := {}  # perf-lint: allow all only for a game that overrides _nearest_runner
+		var bots := _bot_drivers()
+		for bot: BfhPlayer in bots:
+			picked[bot.player_id] = _nearest_runner(bots[bot].position())
+		return picked
+	return runners() if _own_chase else null
+
+
+## The bots at a wheel, each with its bus. Only for a game that overrides how they pick or drive.
+func _bot_drivers() -> Dictionary[BfhPlayer, GSVehicleInstance]:
+	var out: Dictionary[BfhPlayer, GSVehicleInstance] = {}
+	for id: StringName in players:
+		var player: BfhPlayer = players[id]
+		if not player.riding or not player.is_bot:
+			continue
+		var bus := vehicles.get_vehicle(ride.vehicle_id_of(player.player_id))
+		if bus != null and bus.is_alive():
+			out[player] = bus
+	return out
+
+
+## The bots' buses, driven by the game's own [method _autopilot].
+func _drive_own(delta: float) -> void:
+	var bots := _bot_drivers()
+	for bot: BfhPlayer in bots:
+		var bus := bots[bot]
+		var command := _autopilot(bot, bus, delta)
+		bus.command = command
+		if bus.chassis != null:
+			(bus.chassis as GSVehicleChassis).drive(command, delta)
+
+
+## One bot's command for this tick. The hook a game overrides: with an override every bot is asked here, else the library
+## drives them all and this is never reached.
+func _autopilot(player: BfhPlayer, bus: GSVehicleInstance, delta: float) -> GSVehicleCommand:
+	# perf-lint: allow dynamic_call only for a game that overrides this and calls it back
+	if bool(_pilot.call(&"autopilot", arena, bus.instance_id, bus, _nearest_runner(bus.position()),
+			arena.routes_through_streets(), delta)):
+		var _sounded := sound_horn(player)
+	return bus.command
+
+
+## The runner a bot at [param to] chases, or null. A hook, as [method _autopilot] is.
+func _nearest_runner(to: Vector3) -> BfhPlayer:
+	# perf-lint: allow dynamic_call as above
+	return _pilot.call(&"nearest_runner", players, sides, runners() if _own_chase else null, to) as BfhPlayer
 
 
 ## The knobs may be turned while the game runs, so they go over every tick; the bowl and the blocks only when they changed.
@@ -74,6 +140,12 @@ func _has_lookout() -> bool:
 	if not _lookout_asked:
 		_lookout_asked = true
 		_own_chase = GSNativeHooks.overridden(self, _shipped_script(), CHASE_HOOKS, "bus drivers' quarry")
+		_own_quarry = GSNativeHooks.overridden(self, _shipped_script(), QUARRY_HOOKS, "one bus driver's quarry")
+		_own_drive = GSNativeHooks.overridden(self, _shipped_script(), DRIVE_HOOKS, "bus drivers")
+		_pilot.call(&"set_own_bots", _own_drive)  # perf-lint: allow dynamic_call once
+		GSNativeHooks.moved(self, _shipped_script(), DRIVE_STEPS, "bus drivers' steps",
+			"_autopilot, _nearest_runner, runners or the bot_* settings")
+		GSNativeHooks.moved(self, _shipped_script(), CLOCK_STEPS, "bus clocks", "_run_clocks, _free_bus or _stand_bus")
 		if GSSim.has(&"bus_lookout"):
 			_lookout = ClassDB.instantiate(GSSim.MODULES.get(&"bus_lookout", &""))  # perf-lint: allow dynamic_call made once; MODULES.get keeps an older gs-sim parsing
 	return _lookout != null

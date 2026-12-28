@@ -64,6 +64,11 @@ const ROADS_HOOKS: PackedStringArray = [
 	"steer_around", "ramp_bound", "lining_up", "ramp_turn_point", "floor_clear_at", "ramp_foot",
 ]
 
+## Steps of those answers that run inside the library: an override of one is reported.
+const ROADS_STEPS: PackedStringArray = [
+	"_round_the_ramp", "_up_the_ramp", "_crosses_ramp", "_round_the_obstacles", "_beside", "_clearance", "_room_at",
+]
+
 var _roads: RefCounted = null
 var _roads_asked := false
 ## The bowl the library holds: obstacles, whether the ramp is up, radius. No obstacles held is -1.
@@ -75,6 +80,7 @@ var _roads_radius := 0.0
 func _has_roads() -> bool:
 	if not _roads_asked:
 		_roads_asked = true
+		GSNativeHooks.moved(self, _shipped_script(), ROADS_STEPS, "bus roads' steps", ", ".join(ROADS_HOOKS))
 		if GSSim.has(&"bus_roads") and not GSNativeHooks.overridden(self, _shipped_script(), ROADS_HOOKS, "bus roads"):
 			_roads = ClassDB.instantiate(GSSim.MODULES.get(&"bus_roads", &""))  # perf-lint: allow dynamic_call made once; MODULES.get keeps an older gs-sim parsing
 	if _roads == null:
