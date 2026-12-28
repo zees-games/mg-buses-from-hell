@@ -29,8 +29,8 @@ var _world: Node3D = null
 ## player arrives in a JOIN, frames after the world exists.
 var _own: Callable = Callable()
 
-## bus node instance id -> {"at": Vector3, "speed": float, "phase": float}.
-var _engines: Dictionary = {}
+## Every driven bus's engine, stepped in gs-sim.
+var _engines: RefCounted = ClassDB.instantiate(&"GSSimEngineNotes")
 
 ## Runners' footsteps (sand, so gs-audio's grass set) and the bowl's wind, from gs-audio's
 ## stock. Drivers are in a bus and make the engine instead.
@@ -123,57 +123,15 @@ func present(delta: float, listener: Vector3) -> void:
 		return
 
 	audio.listener_position = listener
-	_present_engines(delta)
+	_engines.step(_world.get("players"), delta, Vector4(ENGINE_SMOOTHING, ENGINE_TOP_SPEED, ENGINE_IDLE_HZ, ENGINE_TOP_HZ),
+			audio, BfhSounds.BUS_ENGINE)
 	if steps != null and _world.has_method("runners"):
 		steps.keep(_world.call("runners"))
 
 
-## A bus's engine, from the bus this client is drawing.
-func _present_engines(delta: float) -> void:
-	var seen := {}
-
-	for id: StringName in (_world.get("players") as Dictionary):
-		var driver: BfhPlayer = (_world.get("players") as Dictionary)[id]
-
-		if driver == null or not driver.riding or driver.ridden == null \
-				or not is_instance_valid(driver.ridden):
-			continue
-
-		var bus := driver.ridden
-		var key := bus.get_instance_id()
-		seen[key] = true
-
-		var at := bus.global_position
-		var engine: Dictionary = _engines.get(key, {"at": at, "speed": 0.0, "phase": 0.0})
-
-		# Measured from the drawn position rather than read off the body: a client's bus is
-		# a frozen mirror moved by interpolation and its `linear_velocity` is zero.
-		var moved := Vector2(at.x - (engine["at"] as Vector3).x, at.z - (engine["at"] as Vector3).z)
-		var drawn := moved.length() / delta if delta > 0.0 else 0.0
-		var speed := lerpf(float(engine["speed"]), drawn, clampf(delta * ENGINE_SMOOTHING, 0.0, 1.0))
-
-		var effort := clampf(speed / ENGINE_TOP_SPEED, 0.0, 1.0)
-		var phase := float(engine["phase"]) + delta * lerpf(ENGINE_IDLE_HZ, ENGINE_TOP_HZ, effort)
-
-		if phase >= 1.0:
-			phase = fmod(phase, 1.0)
-			audio.play_at(
-				BfhSounds.BUS_ENGINE, at, lerpf(0.45, 1.0, effort), lerpf(0.7, 1.35, effort)
-			)
-
-		_engines[key] = {"at": at, "speed": speed, "phase": phase}
-
-	# Buses that went — the round re-laid the bowl, a driver got out — are forgotten, or the
-	# table keeps a row per bus the server has ever spawned.
-	for key: Variant in _engines.keys():
-		if not seen.has(key):
-			_engines.erase(key)
-
-
 ## How fast this client hears a bus going, in m/s. For a check.
 func engine_speed(bus: Node3D) -> float:
-	var engine: Dictionary = _engines.get(bus.get_instance_id(), {})
-	return float(engine.get("speed", 0.0))
+	return _engines.speed(bus.get_instance_id())
 
 
 # --- The world's signals
@@ -227,5 +185,5 @@ func _own_side() -> int:
 
 func describe() -> Dictionary:
 	var out := audio.describe() if audio != null else {}
-	out["engines"] = _engines.size()
+	out["engines"] = _engines.count()
 	return out
