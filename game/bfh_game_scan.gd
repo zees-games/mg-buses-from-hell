@@ -50,10 +50,15 @@ func _check_bus_impacts(delta: float) -> void:
 func _has_scan() -> bool:
 	if not _scan_asked:
 		_scan_asked = true
-		_scan_overridden = GSNativeHooks.overridden(self, _stock_script(), BUS_HOOKS, "buses")
-		if not _scan_overridden and GSSim.has(&"buses"):
+		if not _scan_replaced() and GSSim.has(&"buses"):
 			_scan = ClassDB.instantiate(GSSim.MODULES.get(&"buses", &""))  # perf-lint: allow dynamic_call made once; MODULES.get keeps an older gs-sim parsing
 	return _scan != null
+
+
+## Whether the game overrides one of BUS_HOOKS; asked once.
+func _scan_replaced() -> bool:
+	_scan_overridden = GSNativeHooks.overridden(self, _stock_script(), BUS_HOOKS, "buses")
+	return _scan_overridden
 
 
 ## This file's own script, from the chain of the one that runs.

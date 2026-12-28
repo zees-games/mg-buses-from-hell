@@ -14,5 +14,3 @@ game/bfh_rows.gd::ready::unported_gdscript	8
 game/bfh_rows.gd::release::unported_gdscript	2
 game/bfh_rows.gd::reseat::unported_gdscript	2
 game/bfh_rows.gd::tick::unported_gdscript	19
-props/bfh_bus.gd::draw_roll::unported_gdscript	2
-props/bfh_bus.gd::draw_steering::unported_gdscript	2
