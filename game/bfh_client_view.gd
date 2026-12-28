@@ -51,6 +51,9 @@ var fx: BfhFx = null
 ## The player's console, the platform's.
 var console: GSConsoleController = null
 
+## The per-frame input and camera loops, in gs-sim's `GSSimClientFrame`.
+static var _client_frame: Object = _make_client_frame()
+
 ## Whether the camera was last put on somebody else's eyes. See [method _process].
 var _spectating: bool = false
 
@@ -87,38 +90,16 @@ var _watch_id: int = -1
 func _pointer_ours() -> bool:
 	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
+static func _make_client_frame() -> Object:
+	var frame := GSNativeHooks.make(&"GSSimClientFrame", "the client sends no input and its cameras do not move")
+	if frame != null:
+		frame.call(&"setup", [GSFpsCommand, GSSpectatorFreeCam, GSCameraProbe])  # perf-lint: allow dynamic_call the library is optional
+	return frame
+
 ## The sampled command, on a connected client, once per tick the clock says has passed.
 func _physics_process(delta: float) -> void:
-	if _offline or net == null or not net.is_running() or bridge == null:
-		return
-
-	# The clock says how many ticks this frame is worth, which on a client whose engine
-	# runs at the server's rate is almost always exactly one.
-	var ticks := net.clock.advance(delta)
-
-	# The clock has advanced; only the sampling waits, so the mouse does not pile up a turn
-	# behind the cover and the server sees an idle body until it lifts.
-	if _covered():
-		return
-
-	var move := _sampler.sample(delta) if _sampler != null else GSFpsCommand.new()
-
-	# The keys that fly the free camera must not also walk the body that fell.
-	if is_roaming():
-		move = GSFpsCommand.new()
-		_swinging = false
-
-	if _swinging:
-		move.buttons |= BfhNetCommand.BUTTON_SWING
-
-	# [b]Each pass is its own tick.[/b] `advance` has already moved the clock by all of them, so
-	# `input_tick()` is the LAST one on every pass: a frame worth two ticks sent the second twice and
-	# the first never, the server repeated a stale command for the one it never got, and the.
-	for i in range(ticks):
-		if not net.clock.is_synced():
-			continue
-
-		bridge.client_tick(net.clock.input_tick() - (ticks - 1 - i), move)
+	if _client_frame != null:
+		_client_frame.call(&"input_buses", self, delta, BfhNetCommand.BUTTON_SWING)  # perf-lint: allow dynamic_call the library is optional
 
 func _process(delta: float) -> void:
 	_sync_touch()
@@ -191,20 +172,8 @@ func _present_viewmodel() -> void:
 ## [GSCameraProbe] so a wall, a bowl's rim or a bus between stops it short; from over the
 ## roof when driving, so the bus being driven is not what stops it.
 func _place_third_person(delta: float) -> void:
-	if not third_person:
-		if _probe != null:
-			_probe.reset()
-		if _fade != null:
-			_fade.focus = null
-		return
-	if _probe == null:
-		_probe = GSCameraProbe.new(camera.get_world_3d(), 1)
-		_probe.add_excluded_object(player.get_rid())
-	var pivot := camera.global_position + (Vector3.UP * BUS_PIVOT_RISE if player.riding else Vector3.ZERO)
-	var offset := THIRD_PERSON_BUS_OFFSET if player.riding else THIRD_PERSON_OFFSET
-	camera.global_position = _probe.resolve(pivot, pivot + camera.global_basis * offset, delta)
-	if _fade != null:
-		_fade.focus = player
+	if _client_frame != null:
+		_client_frame.call(&"buses_third_person", self, delta, THIRD_PERSON_OFFSET, THIRD_PERSON_BUS_OFFSET, BUS_PIVOT_RISE)  # perf-lint: allow dynamic_call the library is optional
 
 ## The view key: the other view if the server's `mp_forceview` allows it.
 func toggle_view() -> void:
@@ -229,27 +198,7 @@ func _other_players() -> Array:
 
 ## Puts [param eye] where a runner who is out is looking. Returns whether it did.
 static func present_spectator_camera(p_game: BfhGame, own: BfhPlayer, eye: Camera3D) -> bool:
-	if p_game == null or own == null or eye == null or p_game.spectate == null:
-		return false
-
-	if not p_game.spectate.is_spectating(own.player_id):
-		return false
-
-	# The chase and death cameras pulled out of the bowl by gs-spectate, given the level.
-	var manager: GSSpectatorManager = p_game.spectate.manager
-	if manager != null and manager.camera_world == null:
-		manager.camera_world = eye.get_world_3d()
-		manager.camera_mask = 1
-
-	var view := p_game.spectate.camera_for(own.player_id)
-
-	# Identity is gs-spectate's "no pose to give", which is a target that has not been drawn
-	# yet. The last frame's transform is a better picture than the world's origin.
-	if view == Transform3D.IDENTITY:
-		return true
-
-	eye.global_transform = view
-	return true
+	return _client_frame != null and _client_frame.call(&"buses_spectator_camera", p_game, own, eye)  # perf-lint: allow dynamic_call the library is optional
 
 static var _draw: Object = GSNativeHooks.make(&"GSSimBusesDraw", "nobody is drawn")
 
@@ -456,32 +405,8 @@ func toggle_roam() -> void:
 ## The free camera, once a frame: WASD along the view, Space and Ctrl up and down, Shift fast, Alt
 ## slow, the mouse to look. Only the camera moves; the body stays where it fell.
 func _drive_free_camera() -> void:
-	if _free_cam == null:
-		_free_cam = GSSpectatorFreeCam.new()
-
-	_free_cam.rules = game.spectate.manager.rules
-
-	if not _roam_seeded:
-		# The camera still holds last frame's pose: where this spectator was looking.
-		_free_cam.seed_from(camera.global_transform)
-		_roam_seeded = true
-		_roam_look = Vector2.ZERO
-
-	_free_cam.look(_roam_look)
-	_roam_look = Vector2.ZERO
-
-	var move := Vector3.ZERO
-
-	if not _covered() and (settings == null or _pointer_ours()):
-		move = Vector3(
-			Input.get_axis(&"gs_fps_left", &"gs_fps_right"),
-			Input.get_axis(&"gs_fps_crouch", &"gs_fps_jump"),
-			Input.get_axis(&"gs_fps_back", &"gs_fps_forward"))
-
-	var shift := Input.is_physical_key_pressed(KEY_SHIFT)
-	var alt := Input.is_physical_key_pressed(KEY_ALT)
-	camera.global_transform = _free_cam.step(
-		move, shift, alt and not shift, get_process_delta_time())
+	if _client_frame != null:
+		_client_frame.call(&"buses_free_camera", self)  # perf-lint: allow dynamic_call the library is optional
 
 ## Mouse motion while roaming, as radians for [method GSSpectatorFreeCam.look]: positive x
 ## turns left (mouse right is negative), positive y looks up (mouse down is negative).
