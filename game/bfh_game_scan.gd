@@ -57,7 +57,7 @@ func _has_scan() -> bool:
 		_scan_asked = true
 		if not _scan_replaced() and GSSim.has(&"buses"):
 			_scan = ClassDB.instantiate(GSSim.MODULES.get(&"buses", &""))  # perf-lint: allow dynamic_call made once; MODULES.get keeps an older gs-sim parsing
-	return _scan != null
+	return _scan != null and _player_rows != null
 
 
 ## Whether the game overrides one of BUS_HOOKS; asked once.
@@ -76,32 +76,14 @@ func _stock_script() -> Script:
 
 ## The buses that take a turn and the runners one can hit.
 func _gather_scan() -> void:
-	_scan_buses.clear()
-	_scan_bodies.clear()
-	_scan_speeds.clear()
-	for instance_id in _bus_ids:
-		var bus := vehicles.get_vehicle(instance_id)
-		if bus == null or not bus.is_alive():
-			continue
-		var body := bus.body()
-		if body == null:
-			continue
-		_scan_buses.append(bus)
-		_scan_bodies.append(body)
-		_scan_speeds.append(bus.velocity().length())
-
-	_scan_ids.clear()
-	_scan_feet.clear()
-	_scan_drivers.clear()
-	for id: StringName in players:
-		var aboard := ride.vehicle_id_of(id)
-		if not _scan_drivers.has(aboard):
-			_scan_drivers[aboard] = id
-		var player: BfhPlayer = players[id]
-		if player.riding or player.health == null or not player.health.alive or int(sides.get(id, 0)) == TEAM_DRIVERS:
-			continue
-		_scan_ids.append(id)
-		_scan_feet.append(player.global_position)
+	var found: Array = _player_rows.call(&"buses", vehicles._vehicles, _bus_ids) # perf-lint: allow dynamic_call one a tick
+	_scan_buses.assign(found[0])
+	_scan_bodies.assign(found[1])
+	_scan_speeds = found[2]
+	var runners: Array = _player_rows.call(&"runners", players, sides, ride._rider_vehicle, TEAM_DRIVERS) # perf-lint: allow dynamic_call one a tick
+	_scan_ids.assign(runners[0])
+	_scan_feet = runners[1]
+	_scan_drivers.assign(runners[2])
 
 
 func _ask_scan() -> void:

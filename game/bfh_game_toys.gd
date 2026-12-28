@@ -57,34 +57,12 @@ func _make_toy_box() -> GSPropBodyBox:
 func _on_toy_sound(id: StringName, at: Vector3, strength: float) -> void:
 	toy_sound.emit(id, at, strength)
 
-## Who walks into the toys this tick, one row each.
-var _push_feet := PackedVector3Array()
-var _push_velocities := PackedVector3Array()
-var _push_radii := PackedFloat64Array()
-var _push_heights := PackedFloat64Array()
-
 ## Everybody against the toys after they moved: a walk into a ball sends it on. Buses and crates
 ## meet them in the solver; a person, whose motor never sees them, through this. Server side.
 func _advance_toys(delta: float) -> void:
 	if toys == null or toys.count() == 0:
 		return
-	_push_feet.clear()
-	_push_velocities.clear()
-	_push_radii.clear()
-	_push_heights.clear()
-	for id: StringName in players:
-		var player: BfhPlayer = players[id]
-		if player.riding or (player.health != null and not player.health.alive):
-			continue
-		var state := player.controller.state
-		var tunables := player.controller.tunables
-		_push_feet.append(state.position)
-		_push_velocities.append(state.velocity)
-		_push_radii.append(tunables.radius if tunables != null else 0.35)
-		_push_heights.append(lerpf(tunables.stand_height, tunables.crouch_height, state.crouch_fraction) if tunables != null else 1.8)
-	if toys.has_method(&"push_all"): # perf-lint: allow dynamic_call one a tick; gs-props before API 15 has no push_all
-		var _pushed: int = toys.call(&"push_all", _push_feet, _push_velocities, _push_radii, _push_heights) # perf-lint: allow dynamic_call one a tick
-	else:
-		for i in _push_feet.size():
-			var _pushed := toys.push_from(_push_feet[i], _push_velocities[i], _push_radii[i], _push_heights[i])
+	if _player_rows != null:
+		var rows: Array = _player_rows.call(&"walkers", players, null, -1, true) # perf-lint: allow dynamic_call one a tick
+		var _pushed := toys.push_all(rows[0], rows[1], rows[2], rows[3])
 	toys.advance(delta)

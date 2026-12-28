@@ -15,6 +15,9 @@ var ride: GSVehicleRide = null
 ## player id -> BfhPlayer.
 var players: Dictionary = {}
 
+## Gathers a tick's rows of the players and buses: who walks into the toys, whom a bus can hit.
+var _player_rows: Object = GSNativeHooks.make(&"GSSimPlayerRows", "buses hit nobody and nobody pushes a toy")
+
 ## gs-sim's `GSSimBusPilot`: every bot's driving and every bus's stuck and upside-down clocks. Null without the library.
 var _pilot: RefCounted = null
 var _pilot_asked := false
