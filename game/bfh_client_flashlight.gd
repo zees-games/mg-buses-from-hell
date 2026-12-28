@@ -9,17 +9,12 @@ const BUS_BEAM_RISE := 2.6
 var flash: GSFlashlight = null
 var flash_crowd: GSFlashlightCrowd = null
 var _flash_msec := -100000
-var _flash_retain := 0.0
 ## The bowl the cached [member _flash_allowed] was worked out for (the answer only changes with the bowl or the settings, so it is asked again every second, not every frame).
 var _flash_allowed_bowl: StringName = &""
 var _flash_allowed_left := 0.0
 var _flash_allowed := false
-## Player key -> the beam last asked of the crowd, which is told only when it changes.
-var _flash_lit: Dictionary[StringName, bool] = {}
-## This frame's shown beams, a row each.
-var _beam_keys: Array[StringName] = []
-var _beam_origins := PackedVector3Array()
-var _beam_directions := PackedVector3Array()
+## Everybody's beam, placed in gs-sim.
+var _beams: RefCounted = ClassDB.instantiate(&"GSSimPlayerBeams")
 
 
 func _process(delta: float) -> void:
@@ -57,13 +52,6 @@ func _flash_audio_ref() -> GSNodeRef:
 	return GSNodeRef.of_path(audio.audio.get_path())
 
 
-## Where a player's beam starts: their eyes on foot, the cab over their bus while they drive.
-func _beam_origin(other: BfhPlayer) -> Vector3:
-	if other.riding:
-		return other.drawn_position() + Vector3(0.0, BUS_BEAM_RISE, 0.0)
-	return other.eye_position()
-
-
 ## The light on the eye follows the server's state (but not for 0.4 s after our own switch, which is shown at once); everybody else's beam, and ours when the camera is not our eye, comes from the crowd.
 func _present_flashlights(delta: float) -> void:
 	if camera == null or player == null or game == null:
@@ -96,7 +84,6 @@ func _present_flashlights(delta: float) -> void:
 		flash_crowd.config = cfg
 		flash_crowd.audio = _flash_audio_ref()
 		add_child(flash_crowd)
-		_flash_lit.clear()
 
 	var own_eye := _eye_is_ours()
 	var lit := player.flashlight and player.health != null and player.health.alive and own_eye
@@ -108,41 +95,7 @@ func _present_flashlights(delta: float) -> void:
 
 	flash_crowd.set_viewer(camera.global_position)
 
-	_present_beams(allowed, own_eye)
-
-	_flash_retain -= delta
-	if _flash_retain <= 0.0:
-		_flash_retain = 2.0
-		flash_crowd.retain(game.players.keys())
-		for key: StringName in _flash_lit.keys():
-			if not game.players.has(key):
-				var _gone := _flash_lit.erase(key)
-
-
-## Every beam the crowd draws: switched when it changes, all of them placed in one call where the crowd takes one.
-func _present_beams(allowed: bool, own_eye: bool) -> void:
-	_beam_keys.clear()
-	_beam_origins.clear()
-	_beam_directions.clear()
-	for key: StringName in game.players:
-		var other: BfhPlayer = game.players[key]
-		var alive := other.health == null or other.health.alive
-		var shown := allowed and other.flashlight and alive and (other != player or not own_eye)
-		if not _flash_lit.has(key) or _flash_lit[key] != shown:
-			_flash_lit[key] = shown
-			flash_crowd.set_lit(key, shown)
-		if shown:
-			_beam_keys.append(key)
-			_beam_origins.append(_beam_origin(other))
-			_beam_directions.append(other.aim_direction())
-	if _beam_keys.is_empty():
-		return
-	var ids := flash_crowd.beam_ids(_beam_keys)
-	if ids.size() == _beam_keys.size():
-		flash_crowd.place_beams(ids, _beam_origins, _beam_directions)
-		return
-	for i in _beam_keys.size():
-		flash_crowd.place(_beam_keys[i], _beam_origins[i], _beam_directions[i])
+	_beams.call(&"place", game.players, player if own_eye else null, allowed, BfhPlayer.EYE_HEIGHT, BUS_BEAM_RISE, flash_crowd)
 
 
 ## Our own switch: shown at once, asked of the server (or done here, offline).
