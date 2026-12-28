@@ -37,3 +37,8 @@ func _register_net_vars() -> void:
 ## The vehicle layout's three floats, as the one vector everything else reads.
 func replicated_position() -> Vector3:
 	return Vector3(net_x, net_y, net_z)
+
+
+## Whether a seat is taken, from the replicated mask. What a "get in" prompt reads.
+func seat_occupied(seat_index: int) -> bool:
+	return GSVehicleNetSync.is_seat_occupied(net_occupancy, seat_index)

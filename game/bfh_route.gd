@@ -10,6 +10,11 @@ const CELL := 0.8
 ## How far (in cells) the nearest open cell is searched for when a point is inside a solid one.
 const SEARCH := 8
 
+## What a subclass may answer for itself. This script has none of them, so only an override is ever asked.
+const ROUTE_HOOKS: PackedStringArray = [
+	"_clear", "_farthest_from_origin", "_segment_hits_rect", "_cell_of", "_centre", "_open_near",
+]
+
 var _grid := AStarGrid2D.new()
 ## Holds the same grid and every line test; null without gs-sim, and then nothing is planned.
 var _streets: RefCounted = null
@@ -32,9 +37,17 @@ func build(radius: float, obstacles: PackedVector3Array, radii: PackedFloat32Arr
 	_streets = _native_streets()
 	if _streets == null:
 		return
-	var runs: PackedInt32Array = _streets.call(&"lay", radius, obstacles, radii, slabs, clearance, CELL) # perf-lint: allow dynamic_call once a grid
+	var runs: PackedInt32Array = _streets.call(&"lay", radius, obstacles, radii, slabs, clearance, CELL, _asked()) # perf-lint: allow dynamic_call once a grid
 	for at in range(0, runs.size(), 3):
 		_grid.fill_solid_region(Rect2i(runs[at], runs[at + 1], 1, runs[at + 2]))
+
+
+func _asked() -> Dictionary:
+	var own := {}
+	for hook in ROUTE_HOOKS:
+		if has_method(hook):
+			own[hook] = Callable(self, hook)
+	return own
 
 
 func _native_streets() -> RefCounted:
