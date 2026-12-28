@@ -116,9 +116,6 @@ var figure: BfhFigure = null
 ## carried on DEATH and set here before anybody hears of it. Null before a first death.
 var death: GSPlayerDeath = null
 
-## This bot's driver, built on first use. Null for a person.
-var autopilot: GSVehicleDriver = null
-
 ## The entity id gs-combat knows them by.
 var entity_id: int = 0
 

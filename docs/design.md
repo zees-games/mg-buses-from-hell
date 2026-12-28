@@ -28,7 +28,7 @@ A runner sprinting into a parked bus is not run over; nor is one running away fr
 
 **gs-sim narrows, the script decides.** `GSSimBuses` answers once a tick which runners and props each bus is near; `bfh_game_hazards.gd` still makes every decision, and takes the whole turn when a game overrides one of `BUS_HOOKS` or after a bus this tick has hit or broken something. With no library no bus hits anybody.
 
-**The bots' searches are gs-sim's, to the bit.** `GSSimBusRoads` (`_round_the_obstacles`, `floor_clear_at`), `GSSimBusStreets` (`bfh_route.gd`; the path search stays the engine's `AStarGrid2D`) and `GSSimBusLookout` (`bfh_game_lookout.gd`: the block ahead, the nearest runner) give the script's own answer. There is no script version: with no library a bot drives straight at its runner. A game that overrides one of `ROADS_HOOKS`, `STREET_HOOKS` or `LOOKOUT_HOOKS` is asked instead.
+**The bots' searches are gs-sim's, to the bit.** `GSSimBusPilot` (the drivers and the stuck clocks, one call a tick), `GSSimBusRoads` (`steer_around`, `floor_clear_at`), `GSSimBusStreets` (`bfh_route.gd`; the path search stays the engine's `AStarGrid2D`) and `GSSimBusLookout` (`bfh_game_lookout.gd`: the block ahead) give the script's own answer. There is no script version: with no library no bot drives. A game that overrides one of `ROADS_HOOKS`, `STREET_HOOKS` or `CHASE_HOOKS` is asked instead.
 
 ## Two sides, and gs-match must be told about both
 

@@ -266,10 +266,10 @@ func _test_up_onto_the_deck() -> void:
 		if start_kind == asserted[0]:
 			# The turning point is where a bus with its back to the ramp turns round, and a
 			# bus turning on the spot sweeps its half-diagonal; the legs keep
-			# RAMP_TURN_MARGIN of floor beyond that.
+			# the pilot's 0.8 m margin of floor beyond that.
 			var turn_at := arena.ramp_turn_point()
 			var sweep := Vector2(BfhGame.BUS_HALF_WIDTH, BfhGame.BUS_HALF_LENGTH).length() \
-				+ BfhGame.RAMP_TURN_MARGIN
+				+ 0.8
 			_check(arena.floor_clear_at(turn_at) >= sweep,
 				"the floor in front of the ramp's foot has room for a bus to turn round in",
 				"%.2f m clear at %.1f m out, a turning bus needs %.2f"

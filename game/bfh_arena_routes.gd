@@ -3,11 +3,9 @@ extends "bfh_arena_layout.gd"
 
 ## [param target], moved aside if driving straight at it would go through a pillar.
 func steer_around(from: Vector3, target: Vector3) -> Vector3:
-	var nudged := _round_the_obstacles(from, _round_the_ramp(from, target))
-	# Only when the nudge moved the aim: the line to an untouched target was already checked.
-	if nudged.distance_squared_to(target) > 0.01:
-		return _round_the_ramp(from, nudged)
-	return nudged
+	if not _has_roads():
+		return target
+	return _roads.call(&"steer_around", from, target, steer_clearance) # perf-lint: allow dynamic_call one per question, for a loop over the obstacles
 
 ## Whether a bot bus is routed along streets here rather than nudged round obstacles: a
 ## district's buildings are a maze of 7.6 m streets, which the nudge cannot thread. The plain
@@ -39,133 +37,15 @@ func street_route(from: Vector3, target: Vector3) -> PackedVector3Array:
 		_route.build(radius, _obstacles, _obstacle_radii, slabs, route_clearance)
 	return _route.plan(from, target)
 
-## The ramp, which is not a cylinder and is the one thing in the bowl a bus cannot come round on
-## either side: its top end is the deck, so the only way past is round its foot.
-func _round_the_ramp(from: Vector3, target: Vector3) -> Vector3:
-	if _ramp == null:
-		return target
-
-	var half := RAMP_WIDTH * 0.5 + BUS_HALF_WIDTH
-	var foot_z := ramp_foot().z
-	var deck_front := -(radius - LEDGE_DEPTH)
-
-	# Up there already: the deck is open floor.
-	var on_deck := absf(from.x) < LEDGE_WIDTH * 0.5 and from.z < deck_front
-	if on_deck:
-		return target
-
-	# A quarry on the ramp or the deck is reached from the bottom of it.
-	var target_up := (
-		(absf(target.x) < half and target.z < foot_z)
-		or (absf(target.x) < LEDGE_WIDTH * 0.5 and target.z < deck_front)
-	)
-	if target_up:
-		return _up_the_ramp(from, target, half, foot_z, deck_front)
-
-	# Lined up at the bottom: the ramp is its road, not its obstacle.
-	var in_lane := absf(from.x) < RAMP_WIDTH * 0.5 and from.z < foot_z + RAMP_APPROACH
-	if in_lane:
-		return target
-
-	# Against the slab itself, not the slab widened by a bus.
-	if not _crosses_ramp(from, target, RAMP_WIDTH * 0.5, deck_front, foot_z):
-		return target
-
-	var side := signf(from.x) if absf(from.x) > 0.01 else signf(target.x)
-	if side == 0.0:
-		side = 1.0
-
-	return Vector3(side * (half + PILLAR_CLEARANCE), target.y, foot_z + PILLAR_CLEARANCE)
-
 ## Whether a bus at [param from] chasing [param target] has to go up the ramp to get
 ## there: the quarry is on the ramp or the deck and the bus is not on the deck yet.
 func ramp_bound(from: Vector3, target: Vector3) -> bool:
-	if _ramp == null:
-		return false
-	var half := RAMP_WIDTH * 0.5 + BUS_HALF_WIDTH
-	var deck_front := -(radius - LEDGE_DEPTH)
-	if absf(from.x) < LEDGE_WIDTH * 0.5 and from.z < deck_front:
-		return false
-	return (
-		(absf(target.x) < half and target.z < ramp_foot().z)
-		or (absf(target.x) < LEDGE_WIDTH * 0.5 and target.z < deck_front)
-	)
+	return _has_roads() and _roads.call(&"ramp_bound", from, target) # perf-lint: allow dynamic_call one per question
 
 ## Whether a bus at [param from] is on the ramp or in the strip in front of its foot
-## where a bus bound up it follows the centreline. See [method _up_the_ramp].
+## where a bus bound up it follows the centreline.
 func lining_up(from: Vector3) -> bool:
-	if _ramp == null:
-		return false
-	var half := RAMP_WIDTH * 0.5 + BUS_HALF_WIDTH
-	var foot_z := ramp_foot().z
-	var deck_front := -(radius - LEDGE_DEPTH)
-	var on_ramp := (
-		absf(from.x) < RAMP_WIDTH * 0.5 + 0.5 and from.z <= foot_z and from.z >= deck_front
-		and from.y > ramp_surface_at(0.0, from.z) + 0.5
-	)
-	var in_front := absf(from.x) < half and from.z > foot_z \
-		and from.z < foot_z + RAMP_LINE_UP + RAMP_STRIP_PAST
-	return on_ramp or in_front
-
-## The way up to a quarry on the ramp or the deck, from [param from] on the floor or the ramp: the
-## ramp's centreline [constant RAMP_LOOKAHEAD] ahead of the bus while it is on the ramp or in front
-## of its foot, the line-up point [constant RAMP_LINE_UP] in front of the foot otherwise, and the.
-func _up_the_ramp(from: Vector3, target: Vector3, half: float, foot_z: float,
-		deck_front: float) -> Vector3:
-	if lining_up(from):
-		var ahead := from.z - RAMP_LOOKAHEAD
-		if ahead < deck_front:
-			return target
-		return Vector3(0.0, target.y, ahead)
-
-	var approach := Vector3(0.0, target.y, foot_z + RAMP_LINE_UP)
-	if _crosses_ramp(from, approach, RAMP_WIDTH * 0.5, deck_front, foot_z):
-		var side := signf(from.x) if absf(from.x) > 0.01 else 1.0
-		return Vector3(side * (half + PILLAR_CLEARANCE), target.y, foot_z + PILLAR_CLEARANCE)
-	return approach
-
-## Whether the segment [param from] to [param to] passes through the box [param half]
-## either side of the ramp's centreline, between [param z_min] and [param z_max], in plan.
-func _crosses_ramp(from: Vector3, to: Vector3, half: float, z_min: float, z_max: float) -> bool:
-	# Clipped against the box one axis at a time; the classic slab test.
-	var t0 := 0.0
-	var t1 := 1.0
-	var d := Vector2(to.x - from.x, to.z - from.z)
-	var o := Vector2(from.x, from.z)
-	var lo := Vector2(-half, z_min)
-	var hi := Vector2(half, z_max)
-
-	for axis in range(2):
-		if absf(d[axis]) < 0.0001:
-			if o[axis] < lo[axis] or o[axis] > hi[axis]:
-				return false
-			continue
-		var a := (lo[axis] - o[axis]) / d[axis]
-		var b := (hi[axis] - o[axis]) / d[axis]
-		t0 = maxf(t0, minf(a, b))
-		t1 = minf(t1, maxf(a, b))
-		if t0 > t1:
-			return false
-
-	return true
-
-
-## How far in front of the ramp's foot a bus lines up before driving up it.
-const RAMP_APPROACH := 8.0
-
-## How far up the ramp's centreline a bus on it aims. See [method _up_the_ramp].
-const RAMP_LOOKAHEAD := 6.0
-
-## How far in front of the foot a bus chasing somebody up the ramp lines up, and the
-## depth of the strip in front of the foot where it follows the centreline.
-const RAMP_LINE_UP := 11.0
-
-## How far the line-up strip reaches past the line-up point.
-const RAMP_STRIP_PAST := 3.0
-
-## The nearest to the foot a bus turns round in front of it, in metres. See
-## [method ramp_turn_point].
-const RAMP_TURN_NEAREST := 5.0
+	return _has_roads() and _roads.call(&"lining_up", from) # perf-lint: allow dynamic_call one per question
 
 ## The clear floor round [param at], in metres: to the nearest obstacle's surface, the
 ## ramp's slab, the deck's face or the wall, whichever is closest. The wall alone without gs-sim.
@@ -174,26 +54,14 @@ func floor_clear_at(at: Vector3) -> float:
 		return _roads.call(&"clear_at", at) # perf-lint: allow dynamic_call one per question, for a loop over the obstacles
 	return radius - Vector2(at.x, at.z).length()
 
-## Where a bus that faces away from the ramp turns round to go up it: the point on the centreline,
-## between [constant RAMP_TURN_NEAREST] and [constant RAMP_LINE_UP] in front of the foot, with the
-## most clear floor round it.
+## Where a bus that faces away from the ramp turns round to go up it: the point on the centreline in front of the foot with
+## the most clear floor round it. The foot itself without gs-sim.
 func ramp_turn_point() -> Vector3:
-	var foot_z := ramp_foot().z
-	var best := Vector3(0.0, 0.5, foot_z + RAMP_LINE_UP)
-	var most := -INF
-	var out := RAMP_TURN_NEAREST
-	while out <= RAMP_LINE_UP + 0.001:
-		var at := Vector3(0.0, 0.5, foot_z + out)
-		var clear := floor_clear_at(at)
-		if clear > most + 0.001:
-			most = clear
-			best = at
-		out += 0.5
-	return best
+	return _roads.call(&"turn_point") if _has_roads() else ramp_foot() # perf-lint: allow dynamic_call one per question
 
 ## What a game may override that gs-sim's `GSSimBusRoads` would step around.
 const ROADS_HOOKS: PackedStringArray = [
-	"_round_the_obstacles", "floor_clear_at", "ramp_foot",
+	"steer_around", "ramp_bound", "lining_up", "ramp_turn_point", "floor_clear_at", "ramp_foot",
 ]
 
 var _roads: RefCounted = null
@@ -225,6 +93,9 @@ func _hold_roads() -> void:
 		boxes.append_array([-RAMP_WIDTH * 0.5, RAMP_WIDTH * 0.5, deck_z, ramp_foot().z]) # perf-lint: allow alloc only when the bowl changed
 	boxes.append_array([-LEDGE_WIDTH * 0.5, LEDGE_WIDTH * 0.5, -radius, deck_z]) # perf-lint: allow alloc only when the bowl changed
 	var _held: int = _roads.call(&"set_bowl", _obstacles, _obstacle_radii, radius, boxes) # perf-lint: allow dynamic_call only when the bowl changed
+	var turn := _ramp.transform.basis.orthonormalized() if _roads_ramp else Basis.IDENTITY
+	var on := _ramp.transform.origin + turn.y * (RAMP_THICKNESS * 0.5) if _roads_ramp else Vector3.ZERO
+	_roads.call(&"set_ramp", _roads_ramp, turn.y, on, ramp_foot(), radius) # perf-lint: allow dynamic_call only when the bowl changed
 
 ## `bfh_arena.gd`, the last arena script this repository ships, from the chain of the one that runs.
 func _shipped_script() -> Script:
@@ -233,10 +104,9 @@ func _shipped_script() -> Script:
 		at = at.get_base_script()
 	return at
 
-func _round_the_obstacles(from: Vector3, target: Vector3) -> Vector3:
-	if _obstacles.is_empty() or not _has_roads():
-		return target
-	return _roads.call(&"round", from, target, steer_clearance) # perf-lint: allow dynamic_call one per question, for a loop over the obstacles
+## The bowl as gs-sim holds it, for the bots' drivers, or null with no library or a game's own steering.
+func roads() -> RefCounted:
+	return _roads if _has_roads() else null
 
 ## How far past an obstacle's surface the steering keeps a bot bus: [constant PILLAR_CLEARANCE]
 ## unless `BfhConfig.bot_steer_clearance` says otherwise, which the world writes here before each

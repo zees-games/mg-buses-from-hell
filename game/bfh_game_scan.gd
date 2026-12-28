@@ -6,7 +6,7 @@ extends "bfh_game_hazards.gd"
 ## What a game may override that the native scan would step around.
 const BUS_HOOKS: PackedStringArray = [
 	"_bus_turn", "_hit_runners", "_touch", "_bus_hit", "_roof_of", "driver_of", "is_loading",
-	"_break_props_under", "_is_under", "_strike", "_clear_props_under", "_unstick", "_upright",
+	"_break_props_under", "_is_under", "_strike", "_clear_props_under",
 ]
 
 var _scan: RefCounted = null
@@ -28,9 +28,14 @@ var _scan_stale := false
 
 
 func _check_bus_impacts(delta: float) -> void:
+	_take_turns(delta)
+	_run_clocks(delta)
+
+
+func _take_turns(delta: float) -> void:
 	if not _has_scan():
 		if _scan_overridden:
-			super(delta)
+			super._check_bus_impacts(delta)
 		return
 
 	_gather_scan()
@@ -43,7 +48,7 @@ func _check_bus_impacts(delta: float) -> void:
 		if _scan_stale:
 			_bus_turn(_scan_buses[row].instance_id, delta)
 		else:
-			cursor = _scanned_turn(row, cursor, delta)
+			cursor = _scanned_turn(row, cursor)
 
 
 ## The library's scanner, asked for once: null with none, or for a game with its own bus rules.
@@ -109,7 +114,7 @@ func _ask_scan() -> void:
 
 
 ## One bus's turn over the scan's rows from [param cursor]; returns where the next bus's start.
-func _scanned_turn(row: int, cursor: int, delta: float) -> int:
+func _scanned_turn(row: int, cursor: int) -> int:
 	var bus := _scan_buses[row]
 	var body := _scan_bodies[row]
 	var bus_velocity := bus.velocity()
@@ -135,9 +140,6 @@ func _scanned_turn(row: int, cursor: int, delta: float) -> int:
 		for at in range(cursor + 1, last + 1):
 			if _strike(_scan_props[_scan_rows[at]], into_bus, bus_velocity.length(), by):
 				_scan_stale = true
-
-	_unstick(bus, by, delta)
-	_upright(bus, delta)
 	return last + 1
 
 

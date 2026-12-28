@@ -266,7 +266,7 @@ func _test_driving_the_stacks() -> void:
 
 	# [b]`is_bot`, and nothing else in this file sets it.[/b] `add_player` leaves it false, so every
 	# other section's driver is a person who never presses anything -- which is why the bus in them
-	# only ever moves when a check drives it by hand, and why `_autopilot` had no coverage at all.
+	# only ever moves when a check drives it by hand, and why the bots' driving had no coverage at all.
 	var driver := game.add_player(&"d", "Driver", BfhGame.TEAM_DRIVERS)
 	driver.is_bot = true
 	game.add_player(&"r", "Runner", BfhGame.TEAM_RUNNERS)
@@ -296,7 +296,9 @@ func _stacks_bot_difficulty(game: BfhGame, bus: GSVehicleInstance) -> void:
 	for preset in ["easy", "medium", "nightmare"]:
 		var s := GSBotSettings.new()
 		var _p := s.set_difficulty(preset)
-		leads[preset] = game._bot_lead(bus, running, s.profile).x if running != null else NAN
+		game._turn_knobs(s.profile)
+		var lead: Vector3 = game._pilot.call(&"lead", bus.body(), running, running.controller.state.velocity) if running != null else Vector3.INF
+		leads[preset] = lead.x
 	_check(is_zero_approx(float(leads["medium"])) and float(leads["nightmare"]) > 0.0 and float(leads["easy"]) < 0.0,
 		"a bot bus leads a runner at nightmare, trails one at easy, and aims as before at medium", str(leads))
 	_check(GSBotSettings.of(game).difficulty() == "medium", "and the world's bots are medium unless told otherwise")

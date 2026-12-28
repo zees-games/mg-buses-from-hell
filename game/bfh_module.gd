@@ -116,7 +116,7 @@ func _game_load() -> GSResult:
 	_quota = GSBotQuota.install(self, world.config.driver_count)
 
 	# How well the bots drive: gs-bot's `bot_difficulty` and its `bot_*` settings, held on
-	# the world (`BfhGame._autopilot` reads `bot_prediction` and `bot_aggression`).
+	# the world (`BfhGame._turn_knobs` reads `bot_prediction` and `bot_aggression`).
 	var _bot_cvars := GSBotSettings.of(world).bind_cvars(add_cvar, GSConVar.FLAG_NOTIFY, add_command)
 
 	# After every hand-written cvar, so the binder skips those and makes the rest.

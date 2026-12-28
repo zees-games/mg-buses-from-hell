@@ -46,8 +46,8 @@ func _check_bus_impacts(delta: float) -> void:
 	for instance_id in _bus_ids:
 		_bus_turn(instance_id, delta)
 
-## One bus's whole turn: who and what it drove into, and whether it is stuck or on its roof.
-func _bus_turn(instance_id: int, delta: float) -> void:
+## One bus's whole turn: who and what it drove into.
+func _bus_turn(instance_id: int, _delta: float) -> void:
 	var bus := vehicles.get_vehicle(instance_id)
 	if bus == null or not bus.is_alive():
 		return
@@ -59,8 +59,6 @@ func _bus_turn(instance_id: int, delta: float) -> void:
 	var driver_id := driver_of(instance_id)
 	_hit_runners(body, bus_velocity, driver_id)
 	_break_props_under(bus, bus_velocity.length(), driver_id)
-	_unstick(bus, driver_id, delta)
-	_upright(bus, delta)
 
 ## Every runner against one bus, or only those listed after [param after].
 func _hit_runners(body: Node3D, bus_velocity: Vector3, by: StringName, after: StringName = &"") -> void:
@@ -187,12 +185,6 @@ func _strike(prop: GSPropInstance, into_bus: Transform3D, speed: float, by: Stri
 	bus_struck.emit(prop.instance_id, by)
 	return prop_damage.impact(prop.instance_id, speed, by)
 
-## Instance ids that have hopped in this stuck spell; forgotten once the bus moves.
-var _bus_hopped: Dictionary = {}
-
-## Instance id -> `{at, held}`: where a bus asking for throttle was last clear of, and for how long.
-var _bus_pinned: Dictionary = {}
-
 ## Breaks whatever lies under the bus's footprint.
 func _clear_props_under(bus: GSVehicleInstance, by: StringName) -> void:
 	if prop_damage == null:
@@ -204,127 +196,55 @@ func _clear_props_under(bus: GSVehicleInstance, by: StringName) -> void:
 		bus_struck.emit(prop.instance_id, by)
 		prop_damage.break_now(prop.instance_id, by)
 
-func block_positions() -> Array[Vector3]:
-	var out: Array[Vector3] = []
-	if props == null:
-		return out
-	for prop in props.live_props():
-		if prop.def.id == &"block" and prop.body() != null:
-			out.append(prop.body().global_position)
-	return out
-
-## A bus that is throttling and going nowhere, and what to do about it.
-func _unstick(bus: GSVehicleInstance, by: StringName, delta: float) -> void:
-	var asking := bus.command != null and absf(bus.command.throttle) > 0.3
-	var moving := bus.speed() > 1.0
-
-	# [b]Rocking in place is not moving.[/b] The back-off reverses and goes forward again, and each
-	# lurch passes 1 m/s and restarts the clock below, so a bus wedged among crates in a street
-	# shuffled within three metres for 20 s without ever being caught (hill town).
-	var pin: Dictionary = _bus_pinned.get(bus.instance_id, {})
-	var here := bus.position()
-	if pin.is_empty() or not asking or here.distance_to(pin["at"]) > config.bus_pinned_radius:
-		pin = {"at": here, "held": 0.0}
-	else:
-		pin["held"] = float(pin["held"]) + delta
-	_bus_pinned[bus.instance_id] = pin
-	var pinned := float(pin["held"]) >= config.bus_pinned_seconds
-	if pinned:
-		moving = false
-
-	if not asking or moving:
-		_bus_stuck.erase(bus.instance_id)
-		_bus_hopped.erase(bus.instance_id)
+## Every bus's stuck and upside-down clock, kept by gs-sim's `GSSimBusPilot`, and what each that ran out asks for.
+func _run_clocks(delta: float) -> void:
+	if not _has_pilot():
 		return
+	# perf-lint: allow dynamic_call one a tick
+	_pilot.call(&"set_patience", config.bus_pinned_radius, config.bus_pinned_seconds, config.bus_stuck_break_seconds,
+		config.bus_stuck_hop_seconds, config.bus_stuck_reset_seconds)
+	var due: PackedInt64Array = _pilot.call(&"clocks", vehicles._vehicles, _bus_ids, delta) # perf-lint: allow dynamic_call one a tick
+	for at in range(0, due.size(), 2):
+		_free_bus(vehicles.get_vehicle(due[at]), due[at + 1])
 
-	var held := float(_bus_stuck.get(bus.instance_id, 0.0)) + delta
-	if pinned:
-		held = maxf(held, config.bus_stuck_reset_seconds)
-	_bus_stuck[bus.instance_id] = held
+## What `GSSimBusPilot.clocks` asks for a bus that is throttling and going nowhere, or lies on its roof.
+const CLOCK_HOP := 2
+const CLOCK_RESTART := 3
+const CLOCK_UPRIGHT := 4
 
-	if held < config.bus_stuck_break_seconds:
+func _free_bus(bus: GSVehicleInstance, event: int) -> void:
+	if event == CLOCK_UPRIGHT:
+		_roll_back(bus)
 		return
-
-	# Whatever is under it, at any speed. This is the one place the closing-speed rule
-	# is deliberately not applied: the bus is not hitting the crate, it is sitting on it.
-	_clear_props_under(bus, by)
-
-	# [b]Before the start line, a short hop back the way it came.[/b] A bus sitting on a concrete block
-	# (it cannot be broken or pushed, so the rule above has nothing to remove) is high-centred in both
-	# directions, and the back-off rocking cannot lift it.
-	var hop_at := minf(config.bus_stuck_hop_seconds, config.bus_stuck_reset_seconds * 0.5)
-	if held >= hop_at and not _bus_hopped.has(bus.instance_id):
-		_bus_hopped[bus.instance_id] = true
-		var behind := bus.body().global_basis.z
+	# Whatever is under it, at any speed: the bus is not hitting the crate, it is sitting on it.
+	_clear_props_under(bus, driver_of(bus.instance_id))
+	var body := bus.body()
+	if event == CLOCK_HOP:
+		# A short hop back the way it came, off a concrete block that cannot be broken or pushed.
+		var behind := body.global_basis.z
 		behind.y = 0.0
-		if behind.length() > 0.01 and bus.body().global_basis.y.y > 0.5:
-			var hop_body := bus.body()
-			hop_body.linear_velocity = Vector3.ZERO
-			hop_body.angular_velocity = Vector3.ZERO
-			hop_body.global_position += behind.normalized() * config.bus_stuck_hop_metres + Vector3.UP * 0.4
-			GSLog.debug(CHANNEL, "a stuck bus hopped back", {"stuck_for": held})
-			return
+		body.linear_velocity = Vector3.ZERO
+		body.angular_velocity = Vector3.ZERO
+		body.global_position += behind.normalized() * config.bus_stuck_hop_metres + Vector3.UP * 0.4
+		GSLog.debug(CHANNEL, "a stuck bus hopped back", {"bus": bus.instance_id})
+	elif event == CLOCK_RESTART:
+		var at := arena.bus_start(maxi(_bus_ids.find(bus.instance_id), 0), maxi(_bus_ids.size(), 1))
+		_stand_bus(body, Vector3(-at.x, 0.0, -at.z), at)
+		GSLog.info(CHANNEL, "a bus was put back on its start line", {"bus": bus.instance_id})
 
-	if held < config.bus_stuck_reset_seconds:
-		return
-
-	var index := maxi(_bus_ids.find(bus.instance_id), 0)
-	var at := arena.bus_start(index, maxi(_bus_ids.size(), 1))
-	var facing := Vector3(-at.x, 0.0, -at.z)
-
+## A bus that has rolled over is put back on its wheels where it lies, facing the way it was.
+func _roll_back(bus: GSVehicleInstance) -> void:
 	var body := bus.body()
-	body.linear_velocity = Vector3.ZERO
-	body.angular_velocity = Vector3.ZERO
-	body.global_transform = Transform3D(
-		Basis.looking_at(facing.normalized()) if facing.length() > 0.01 else Basis.IDENTITY,
-		at,
-	)
-
-	_bus_stuck.erase(bus.instance_id)
-	_bus_pinned.erase(bus.instance_id)
-	GSLog.info(CHANNEL, "a bus was put back on its start line", {"stuck_for": held})
-
-## Seconds a bus may lie on its roof before it is rolled back over.
-const INVERTED_RIGHT_SEC := 2.0
-
-## Instance id -> seconds this bus has been upside down.
-var _bus_inverted: Dictionary = {}
-
-## A bus that has rolled over, and why it is not left there.
-func _upright(bus: GSVehicleInstance, delta: float) -> void:
-	if not bus.is_inverted():
-		_bus_inverted.erase(bus.instance_id)
-		return
-
-	var held := float(_bus_inverted.get(bus.instance_id, 0.0)) + delta
-	_bus_inverted[bus.instance_id] = held
-
-	if held < INVERTED_RIGHT_SEC:
-		return
-
-	var body := bus.body()
-
-	if body == null:
-		return
-
-	# The heading, flattened. `global_basis.z` on an upside-down body still points the way
-	# the bus was facing; what has to go is the roll and the pitch around it.
 	var facing := -body.global_basis.z
 	facing.y = 0.0
+	_stand_bus(body, facing, body.global_position + Vector3(0.0, 1.0, 0.0))
+	GSLog.info(CHANNEL, "a bus was rolled back onto its wheels", {"bus": bus.instance_id})
 
-	var orientation := (
-		Basis.looking_at(facing.normalized()) if facing.length() > 0.01
-		else Basis.IDENTITY
-	)
-
+func _stand_bus(body: RigidBody3D, facing: Vector3, at: Vector3) -> void:
 	body.linear_velocity = Vector3.ZERO
 	body.angular_velocity = Vector3.ZERO
 	body.global_transform = Transform3D(
-		orientation, body.global_position + Vector3(0.0, 1.0, 0.0)
-	)
-
-	_bus_inverted.erase(bus.instance_id)
-	GSLog.info(CHANNEL, "a bus was rolled back onto its wheels", {"upside_down_for": held})
+		Basis.looking_at(facing.normalized()) if facing.length() > 0.01 else Basis.IDENTITY, at)
 
 ## Who is driving the bus with this instance id, or an empty name.
 func driver_of(instance_id: int) -> StringName:
