@@ -36,7 +36,7 @@ You need [Godot 4.7](https://godotengine.org/download). The game is built from m
 
 ```bash
 git clone https://github.com/gamespice-platform/bootstrap.git
-cd gs-bootstrap
+cd bootstrap
 ./bootstrap.sh
 cd projects/mg-buses-from-hell
 ./game.sh
