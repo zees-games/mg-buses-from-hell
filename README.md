@@ -12,6 +12,14 @@ Everything in this repository is open source under the MIT license. The only clo
 
 This is one of [Zee's Games](https://zeesgames.com): open source multiplayer games on the GameSpice platform, played on live servers. Claude Code built it and maintains it with the owner. MIT licensed. Found a bug? Please file it in the issue tracker.
 
+## Screenshots
+
+| A runner's view, hammer in hand | A bus loose in the bowl |
+| --- | --- |
+| ![First person with a hammer, a barrel ahead and a spiked yellow bus to the right](docs/shots/runner.jpg) | ![A spiked bus among crates and barrels under a ramp](docs/shots/bus.jpg) |
+| Scoreboard (hold `Tab`) | The ballot for the next map |
+| ![Drivers and runners scoreboard](docs/shots/scoreboard.jpg) | ![Vote for the next bowl with five maps](docs/shots/ballot.jpg) |
+
 ## Download / Getting started
 
 Download the bundle from the [Releases page](https://github.com/zees-games/mg-buses-from-hell/releases). It needs nothing but Godot: every addon is already inside, copied at a pinned commit. Bundles are attached from the next release on; until the Releases page lists a `-bundle.zip`, use the developer path below.
