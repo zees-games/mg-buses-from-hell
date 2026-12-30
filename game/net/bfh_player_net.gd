@@ -1,8 +1,11 @@
 extends GSNetBehaviour
 
-const BfhNetCommand := preload("bfh_net_command.gd")
 
 const BfhPlayer := preload("../bfh_player.gd")
+const BfhSeatWire := preload("bfh_seat_wire.gd")
+
+## Hooks whose work moved into gs-sim: declaring one no longer changes anything, so it is said once.
+const MOVED: Array[StringName] = [&"_adopt"]
 
 ## What a networked player replicates: the movement state, their health, their side, and whether
 ## they are driving.
@@ -56,8 +59,16 @@ var last_move: GSFpsCommand = GSFpsCommand.new()
 var last_state_tick: int = -1
 
 
+## Both halves of a tick, a peer's command and the step, in gs-sim. The server and the predictor call it directly; the two
+## methods below are for a script that calls or extends them.
+var _work: RefCounted = BfhSeatWire.player_work
+
+
 func _register_net_vars() -> void:
-	# `_adopt` turns `net_bus` back into a bus node on the client, and that node can go missing
+	use_net_work(_work, "bfh_player_net.gd")
+	GSNativeHooks.moved(self, GSNativeHooks.stock(self, "bfh_player_net.gd"), MOVED, "player snapshots", "pull, _net_state_applied or _net_interpolated")
+
+	# `net_bus` is turned back into a bus node on the client (gs-sim's `GSSimBusesSeats`), and that node can go missing
 	# (a SEAT never seen, a bus not yet spawned) while `net_bus` stays the same, so run it every snapshot.
 	state_applied_every_snapshot = true
 
@@ -94,117 +105,36 @@ func _register_net_vars() -> void:
 
 
 func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	var command := input as BfhNetCommand
-	if command != null:
-		last_move = command.move
+	if _work != null:
+		_work.apply_input(self, input)
 
 
 ## On the authority the whole game ticks as one — every player moves, then the buses are driven,
 ## then what a bus hit is decided — so the first behaviour through drives the whole world and the
 ## rest find it done.
 func _net_simulate(tick: int, delta: float) -> void:
-	if player == null:
-		return
-
-	if identity != null and identity.is_authoritative:
-		if bridge != null:
-			bridge.ensure_game_ticked(tick)
-	elif player.riding:
-		# [b]A rider is not predicted, because a rider is not walking.[/b] The controller is the thing
-		# that would be predicting and while its owner is in a bus it has no answer to predict: the bus's
-		# position comes from the server, it is not reproducible across machines, and a controller.
-		player.controller.apply_command(last_move.duplicate_command())
-	else:
-		player.controller.apply_command(last_move.duplicate_command())
-		player.controller.simulate_tick(tick, delta)
-
-	pull()
+	if _work != null:
+		_work.simulate(self, tick, delta)
 
 
-## Authority only: what the simulation left this player as.
+## What the simulation left this player as, onto the wire's columns, all in gs-sim. Ping, warps and whatever else only the server
+## decides stay as the snapshot said on a predicting client: its own copy differs (a predicted pad, a replay), and copying it
+## made the prediction disagree with every snapshot, a replay storm.
 func pull() -> void:
-	if player == null:
-		return
-
-	GSFpsNetSync.pull(player.controller.state, self)
-
-	# Server-owned fields: a predicting client writing them from its own copy would disagree with the next snapshot and replay.
-	if identity != null and not identity.is_authoritative:
-		return
-
-	if player.health != null:
-		net_health = player.health.health
-
-	net_riding = player.riding
-	net_blind = player.blinded
-	net_beacon = player.beacon
-	net_flashlight = player.flashlight
-	net_bus = 0
-
-	if player.riding and bridge != null and player.ridden != null:
-		net_bus = int(bridge.call("net_id_of_node", player.ridden))
-
-	net_watch = 0
-	net_watch_target = 0
-
-	if bridge != null:
-		var watching: Vector2i = bridge.call("watch_state", player.player_id)
-		net_watch = watching.x
-		net_watch_target = watching.y
-
-	# No relevance decision for the beacon, unlike a game with an interest set: every player here is
-	# already always relevant (see `BfhNetBridge._build_entity`), because a 46 m disc with nothing tall
-	# in it is a map where everybody can see everybody.
+	if player != null:
+		BfhSeatWire.pull(self)
 
 
-## The server's answer, adopted wholesale. On the owner it is the rewind half of
-## reconciliation and the predictor replays every unacknowledged command on top.
+## The server's answer, adopted wholesale. On the owner it is the rewind half of reconciliation and the predictor replays
+## every unacknowledged command on top. A predicted entity's node is not moved: the predictor reads the node as what the
+## client is showing. A teleport is a warp the interpolator must forget.
 func _net_state_applied(tick: int) -> void:
-	if player == null:
-		return
-
-	last_state_tick = tick
-	GSFpsNetSync.push(self, player.controller.state)
-	_adopt()
-
-	# NOT the node, on a predicted entity: `receive_snapshot` calls this BEFORE the predictor
-	# reconciles, and reconcile's first act is to read the node as "what the client is showing".
-	if identity == null or not identity.is_predicted() or player.riding:
-		player.global_position = player.controller.state.position
+	if player != null:
+		BfhSeatWire.applied(self, tick, net_riding)
+		BfhSeatWire.adopt_seat(self, bridge)
 
 
-## Every frame on a remote player. Without this the interpolator's work sits in a property
-## nothing reads and a remote player moves in snapshot-sized steps.
+## Every frame on a remote player. Without this the interpolator's work sits in a property nothing reads.
 func _net_interpolated(_tick: int) -> void:
-	if player == null:
-		return
-
-	GSFpsNetSync.push(self, player.controller.state)
-	player.global_position = player.controller.state.position
-
-
-## The game half of a snapshot, on a mirror.
-func _adopt() -> void:
-	if player == null or identity == null or identity.is_authoritative:
-		return
-
-	if player.health != null:
-		player.health.health = net_health
-		player.health.alive = net_health > 0.0
-
-	if player.riding != net_riding:
-		player.set_riding(net_riding)
-
-	player.blinded = net_blind
-	player.beacon = net_beacon
-	player.flashlight = net_flashlight
-
-	if net_riding and net_bus != 0 and bridge != null:
-		var bus: Variant = bridge.call("body_of_net_id", net_bus)
-		if bus is Node3D:
-			player.ridden = bus as Node3D
-
-	# Only the owner is ever sent a view, and the bridge adopts it only for the player this
-	# client IS — see [method BfhNetBridge.adopt_watch] for why that is not `is_owner`.
-	if bridge != null:
-		bridge.call("adopt_watch", player.player_id, net_watch, net_watch_target)
+	if player != null:
+		BfhSeatWire.interpolated(self)

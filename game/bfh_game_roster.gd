@@ -272,7 +272,7 @@ func remove_player(player_id: StringName) -> void:
 	players.erase(player_id)
 	_rows.reseat()
 	if block_rules != null:
-		block_rules.call(&"forget", player_id)
+		block_rules.forget(player_id)
 	apply_pass_through()
 	sides.erase(player_id)
 	_horn_ready.erase(player_id)
@@ -385,9 +385,8 @@ func drivers() -> Array[BfhPlayer]:
 
 func _players_on(team: int) -> Array[BfhPlayer]:
 	var out: Array[BfhPlayer] = []
-	for id: StringName in players:
-		if int(sides.get(id, 0)) == team:
-			out.append(players[id])
+	if _who != null:
+		out.assign(_who.on(players, sides, team))
 	return out
 
 func _is_alive(key: String) -> bool:

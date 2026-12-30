@@ -134,7 +134,7 @@ func _movers() -> Array:
 	return out
 
 
-## `--trace` prints each bus once a second: position, speed, the nearest runner, and the ramp plan.
+## `--trace` prints each bus once a second: position, speed, the street route, and whether it is turning, backing off or stuck.
 func _trace_bus(id: StringName, bus: GSVehicleInstance) -> void:
 	if not OS.get_cmdline_user_args().has("--trace"):
 		return
@@ -142,15 +142,11 @@ func _trace_bus(id: StringName, bus: GSVehicleInstance) -> void:
 	if _traced_sec.get(id, -1) == sec:
 		return
 	_traced_sec[id] = sec
-	var q := _game._nearest_runner(bus.position())
-	var plan: Dictionary = _game._bus_turning.get(bus.instance_id, {})
+	var seen: Dictionary = _game._pilot.call(&"watch", bus.instance_id)
 	var p := bus.position()
-	print("TRACE t=%d %s pos=(%.1f,%.1f,y%.1f) v=%.1f route=%s quarry=%s plan=%s back=%s stuck=%.1f" % [
-		sec, id, p.x, p.z, p.y, bus.speed(), str(_game._bus_routes.get(bus.instance_id, {}).get("path", PackedVector3Array()).slice(0, 3)),
-		"-" if q == null else "(%.1f,%.1f,y%.1f)" % [q.global_position.x, q.global_position.z, q.global_position.y],
-		plan.get("phase", "-") + ("R" if plan.get("reverse", false) else "F"),
-		_game._bus_backing_off.get(bus.instance_id, 0.0) > 0.0, float(_game._bus_stuck.get(bus.instance_id, 0.0))])
-
+	print("TRACE t=%d %s pos=(%.1f,%.1f,y%.1f) v=%.1f route=%s turning=%s back=%s stuck=%.1f" % [
+		sec, id, p.x, p.z, p.y, bus.speed(), str(seen.get("route", PackedVector3Array()).slice(0, 3)),
+		seen.get("turning", false), seen.get("backing_off", false), float(seen.get("stuck", 0.0))])
 
 var _traced_sec := {}
 var _first_frame := Engine.get_physics_frames()

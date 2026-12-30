@@ -26,9 +26,9 @@ A runner sprinting into a parked bus is not run over; nor is one running away fr
 
 **Nothing above the roof is hit.** The bus hits whoever is in a generous sphere round its centre, and a sphere round a box wider than it is tall reaches over the top: a runner three crates up was killed by a bus driving along the foot of the stack. The roof is read off the bus's own collider (the art is a truck twice the hull's height, so the picture's number is wrong).
 
-**gs-sim narrows, the script decides.** `GSSimBuses` answers once a tick which runners and props each bus is near; `bfh_game_hazards.gd` still makes every decision, and takes the whole turn with no library, when a game overrides one of `BUS_HOOKS`, or after a bus this tick has hit or broken something.
+**gs-sim takes the whole bus turn.** `GSSimBuses.take_turns` finds which runners and props each bus reaches, breaks the props and calls the script only for a runner that was hit: `_bus_hit` and `is_loading` in `bfh_game_hazards.gd` are the two hooks a game can override. With no library no bus hits anybody.
 
-**The bots' searches are gs-sim's, to the bit.** `GSSimBusRoads` (`_round_the_obstacles`, `floor_clear_at`), `GSSimBusStreets` (`bfh_route.gd`; the path search stays the engine's `AStarGrid2D`) and `GSSimBusLookout` (`bfh_game_lookout.gd`: the block ahead, the nearest runner) give the script's own answer. The script runs with no library or when a game overrides one of `ROADS_HOOKS`, `STREET_HOOKS` or `LOOKOUT_HOOKS`.
+**The bots' searches are gs-sim's, to the bit.** `GSSimBusPilot` (the drivers and the stuck clocks, one call a tick), `GSSimBusRoads` (`steer_around`, `floor_clear_at`), `GSSimBusStreets` (`bfh_route.gd`; the path search stays the engine's `AStarGrid2D`) and `GSSimBusLookout` (`bfh_game_lookout.gd`: the block ahead) give the script's own answer. There is no script version: with no library no bot drives. A game that overrides one of `ROADS_HOOKS`, `STREET_HOOKS` or `CHASE_HOOKS` is asked instead.
 
 ## Two sides, and gs-match must be told about both
 

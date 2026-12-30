@@ -40,8 +40,8 @@ func _test_a_rolled_bus() -> void:
 
 	_check(bus.is_inverted(), "which the game notices is upside down")
 
-	# Longer than INVERTED_RIGHT_SEC, plus the frames it takes to settle.
-	await _step(game, int(BfhGame.INVERTED_RIGHT_SEC * 60.0) + 40)
+	# Longer than the 2 s gs-sim's pilot leaves a bus on its roof, plus the frames it takes to settle.
+	await _step(game, int(2.0 * 60.0) + 40)
 
 	_check(
 		not bus.is_inverted(),
@@ -728,7 +728,7 @@ func _pack_drive(bowl_id: StringName, seconds: float) -> Dictionary:
 				out.covered += Vector2(now.x - last[k].x, now.z - last[k].z).length()
 			last[k] = now
 			var asking: bool = bus.command != null and absf(bus.command.throttle) > 0.3
-			# On its roof is `_upright`'s to answer, not a wedge.
+			# On its roof is `_on_bus_rolled`'s to answer, not a wedge.
 			if asking and bus.speed() < 1.0 and bus.body().global_basis.y.y > 0.5:
 				if stalled[k] == 0.0:
 					began[k] = now

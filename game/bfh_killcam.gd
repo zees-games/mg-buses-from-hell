@@ -1,6 +1,5 @@
 extends Node
 
-const BfhPlayer := preload("bfh_player.gd")
 
 ## The killcam at a round's end. Client side: every frame drawn goes into gs-replay's
 ## [GSKillcamBuffer], every decisive moment (a runner going under a bus) is noted, and when the
@@ -11,13 +10,10 @@ const CHANNEL := "bfh.killcam"
 ## Skip keys: jump and Escape.
 const SKIP_ACTIONS: PackedStringArray = ["gs_fps_jump", "ui_cancel"]
 
-## Metres over a seated driver's feet that the cab's eye is (the client's camera height).
-const CAB_RISE := 0.9
-
 ## The killcam is over (or never began); the end-of-round flow goes on from here.
 signal over(skipped: bool)
 
-## `func() -> Array` of every [BfhPlayer] to record this frame.
+## `func() -> Dictionary`: the players by id, all of them recorded each drawn frame.
 var players_fn: Callable = Callable()
 
 ## `func(key: StringName) -> BfhPlayer` or null.
@@ -51,6 +47,7 @@ var _base_fov: float = 75.0
 var _touched: Dictionary = {}
 var _buses: Dictionary = {}
 var _hidden: Dictionary = {}
+var _replay: Object = GSNativeHooks.make(&"GSSimRoundReplay", "the round's killcam")
 
 
 func _ready() -> void:
@@ -124,33 +121,9 @@ func _player(key: StringName) -> Node:
 
 
 func _record() -> void:
-	if not players_fn.is_valid():
+	if _replay == null or not players_fn.is_valid():
 		return
-	var shot := {}
-	for p: Node in players_fn.call():
-		var row := _state_of(p)
-		if not row.is_empty():
-			shot[String(p.get(&"player_id"))] = row
-	var _kept := buffer.push_frame(now_fn.call(), shot)
-
-
-# [position, yaw, pitch, alive, ground speed, bus transform or null]: where the body or the
-# bus was drawn, not where the tick put it.
-func _state_of(p: Node) -> Array:
-	var controller: Object = p.get(&"controller")
-	if controller == null:
-		return []
-	var st: GSFpsState = controller.get(&"state")
-	var bus: Variant = null
-	var at: Vector3 = p.call(&"drawn_position")
-	if bool(p.get(&"riding")):
-		var ridden: Node3D = p.get(&"ridden")
-		if ridden != null and is_instance_valid(ridden):
-			bus = ridden.global_transform
-	var health: Object = p.get(&"health")
-	var alive: bool = health == null or bool(health.get(&"alive"))
-	var speed := Vector2(st.velocity.x, st.velocity.z).length()
-	return [at, st.yaw, st.pitch, alive, speed, bus]
+	var _kept := buffer.push_frame(now_fn.call(), _replay.record(players_fn.call(), null, false, 1))
 
 
 func _on_started(_kill: Dictionary) -> void:
@@ -170,77 +143,26 @@ func _on_started(_kill: Dictionary) -> void:
 
 
 func _apply(s: Dictionary) -> void:
-	var a: Dictionary = s["a"]
-	var b: Dictionary = s["b"]
-	var alpha: float = s["alpha"]
-	var subject := String(killcam.kill()["data"].get("subject", ""))
-	var victim := String(killcam.kill()["data"].get("victim", ""))
+	if _replay == null or not players_fn.is_valid():
+		return
+	var kill: Dictionary = killcam.kill()["data"]
 	var behind := int(camera_mode_fn.call()) == GSKillViewRules.Camera.BEHIND
-	var eye := Transform3D.IDENTITY
-	var target: Variant = null
-	var seen := false
 	if not camera.current:
 		camera.make_current()
-	for id: Variant in b:
-		var p := _player(StringName(String(id)))
-		if p == null:
-			continue
-		var rb: Array = b[id]
-		var ra: Array = a.get(id, rb)
-		var at: Vector3 = (ra[0] as Vector3).lerp(rb[0], alpha)
-		var yaw := rad_to_deg(lerp_angle(deg_to_rad(ra[1]), deg_to_rad(rb[1]), alpha))
-		var pitch := lerpf(ra[2], rb[2], alpha)
-		var near_b: bool = alpha >= 0.5
-		var alive: bool = rb[3] if near_b else ra[3]
-		var bus_a: Variant = ra[5]
-		var bus_b: Variant = rb[5]
-		var riding: bool = (bus_b if near_b else bus_a) != null
-		if riding:
-			_place_bus(p, bus_a if bus_a != null else bus_b, bus_b if bus_b != null else bus_a, alpha)
-		if String(id) == subject:
-			var rise := BfhPlayer.EYE_HEIGHT + (CAB_RISE if riding else 0.0)
-			eye = Transform3D(Basis.from_euler(Vector3(deg_to_rad(pitch), deg_to_rad(yaw), 0.0)), at + Vector3(0.0, rise, 0.0))
-			seen = true
-		elif victim != "" and String(p.get(&"display_name")) == victim:
-			target = at + Vector3(0.0, 1.2, 0.0)
-		# Behind the killer its own body is in shot, so it is drawn.
-		_place_body(p, at, yaw, alive and not riding and (behind or String(id) != subject), pitch, lerpf(ra[4], rb[4], alpha))
-	if seen:
+	var seen: Dictionary = _replay.pose(players_fn.call(), s, String(kill.get("subject", "")),
+			String(kill.get("victim", "")), behind, _touched, _buses, _build_body, 1)
+	if seen["eye"] != null:
 		if _framing == null:
 			_framing = GSKillcamFraming.new(camera.get_world_3d() if is_inside_tree() else null, world_mask)
 		_framing.probe.collision_mask = world_mask
-		var v := _framing.place(int(camera_mode_fn.call()), eye, _base_fov, target, get_process_delta_time())
+		var v := _framing.place(int(camera_mode_fn.call()), seen["eye"], _base_fov, seen["target"], get_process_delta_time())
 		camera.global_transform = v["transform"]
 		camera.fov = v["fov"]
 
 
-func _place_bus(p: Node, from: Transform3D, to: Transform3D, alpha: float) -> void:
-	var bus: Node3D = p.get(&"ridden")
-	if bus == null or not is_instance_valid(bus):
-		return
-	if not _buses.has(bus):
-		_buses[bus] = bus.global_transform
-	bus.global_transform = from.interpolate_with(to, alpha)
-
-
-func _place_body(p: Node, at: Vector3, yaw: float, shown: bool, pitch: float, _speed: float) -> void:
-	var figure: Node3D = p.get(&"figure")
-	if figure == null and shown:
-		# Builds the figure the way a normal frame would, then this frame's pose overrides it.
-		var _built: Variant = p.call(&"present_body", false, bool(driver_fn.call(p)))
-		figure = p.get(&"figure")
-	if figure == null:
-		return
-	if not _touched.has(p):
-		_touched[p] = [figure.transform, figure.visible]
-	figure.visible = shown
-	if not shown:
-		return
-	figure.global_position = at
-	figure.rotation = Vector3(0.0, deg_to_rad(yaw), 0.0)
-	var person: Variant = figure.get(&"person")
-	if person != null:
-		(person as Object).call(&"set_motion", {"aim": deg_to_rad(pitch)})
+# Builds the figure the way a normal frame would; the replayed pose then goes over it.
+func _build_body(p: Node, _at: Vector3) -> void:
+	var _built: Variant = p.call(&"present_body", false, bool(driver_fn.call(p)))
 
 
 func _on_finished(skipped: bool) -> void:

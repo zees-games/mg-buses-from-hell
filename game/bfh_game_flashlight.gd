@@ -32,12 +32,12 @@ func _advance_flashlights() -> void:
 		for p: BfhPlayer in players.values():
 			p.flashlight_ready = false
 
-	for key: StringName in players:
-		var player: BfhPlayer = players[key]
+	if _who == null:
+		return
 
-		if not player.flashlight_ready:
-			player.flashlight_ready = true
-			player.flashlight = BfhFlashlight.starts_on(cfg, id)
+	for player: BfhPlayer in _who.lacking(players, &"flashlight_ready"):
+		player.flashlight_ready = true
+		player.flashlight = BfhFlashlight.starts_on(cfg, id)
 
 
 ## A living player in the round switches their light. Refused for somebody who is out, and where the config disallows it. Server side.
