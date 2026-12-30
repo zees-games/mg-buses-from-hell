@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to docs</a></p>
+
 # Bot soak
 
 `./game.sh soak [bowl] [minutes]` runs `tools/soak.tscn`: four bot-driven buses in the real `BfhGame` on one bowl (a map here is a bowl id: `bfh_bowl` by default, `bfh_small_bowl`, `bfh_big_bowl`, or a district id), driven by gs-bot's `GSBotSoak` with gs-spawn's `GSSpawnWatch` for stuck and fell-out verdicts, ticked externally at 64 Hz. The movers are the buses (the bot drivers' vehicles); a mover has a goal while any runner is alive. There is no runner bot in play, so the three runners stand still and rounds end when the buses have run them down. The report is `.godot/test-logs/soak-<bowl>.json` plus one `SOAK {...}` line, and the exit code is 1 on failure. There is no navigation mesh, so off-nav and unreachable are off; the harness does not see this game's combat, so its kill and damage counters stay 0.

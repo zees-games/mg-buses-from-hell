@@ -16,9 +16,9 @@ This is one of [Zee's Games](https://zeesgames.com): open source multiplayer gam
 
 | A runner's view, hammer in hand | A bus loose in the bowl |
 | --- | --- |
-| ![First person with a hammer, a barrel ahead and a spiked yellow bus to the right](docs/shots/runner.jpg) | ![A spiked bus among crates and barrels under a ramp](docs/shots/bus.jpg) |
+| ![First person with a hammer, a barrel ahead and a spiked yellow bus to the right](https://raw.githubusercontent.com/zees-games/mg-buses-from-hell/main/docs/shots/runner.jpg) | ![A spiked bus among crates and barrels under a ramp](https://raw.githubusercontent.com/zees-games/mg-buses-from-hell/main/docs/shots/bus.jpg) |
 | Scoreboard (hold `Tab`) | The ballot for the next map |
-| ![Drivers and runners scoreboard](docs/shots/scoreboard.jpg) | ![Vote for the next bowl with five maps](docs/shots/ballot.jpg) |
+| ![Drivers and runners scoreboard](https://raw.githubusercontent.com/zees-games/mg-buses-from-hell/main/docs/shots/scoreboard.jpg) | ![Vote for the next bowl with five maps](https://raw.githubusercontent.com/zees-games/mg-buses-from-hell/main/docs/shots/ballot.jpg) |
 
 ## Download / Getting started
 
@@ -226,6 +226,22 @@ These games all run on the same GameSpice addons, so they are the best place to 
 | [Look At Me](https://zeesgames.com/look-at-me) | Two dark houses, fifty levels, and witches walking every room. | [mg-look-at-me](https://github.com/zees-games/mg-look-at-me) |
 
 Every game, its maps and its servers: [zeesgames.com](https://zeesgames.com).
+
+## Documentation
+
+- [`docs/bots.md`](docs/bots.md): the bus autopilot: the stuck rule, steer_around and its ceiling, detours, the ramp approach and turn, the live knobs, runner bots and pace.
+- [`docs/client.md`](docs/client.md): bodies, the spectator chain and policy, HUD and admin overlays, sound, the blast effect, scoreboard, settings, lighting and the grid.
+- [`docs/comment-notes.md`](docs/comment-notes.md): The longer reasoning that used to sit above code in the files below, kept here when the comment was cut to its summary.
+- [`docs/delivery.md`](docs/delivery.md): the pack: no class_name, rebase at definition and idempotent (seventh form), an imported model's texture dependency (sixth form), gravity and...
+- [`docs/design.md`](docs/design.md): what the game is and the decisions that shape it: the hammer, concrete blocks, no auto-hop, closing speed, the bus's reach, keeping gs-match's...
+- [`docs/history.md`](docs/history.md): bug narratives worth recognising again.
+- [`docs/map.md`](docs/map.md): the bowl: one obstacle description, the gap rule (BUS_GAP, LANE_THROUGH), doors versus refuges, minimum radii, the stacks and hook, the tank farm...
+- [`docs/netcode.md`](docs/netcode.md): who is authoritative, prediction and _mirror_owner, what crosses the wire, owner-only state, interpolation and late joiners, entity ids, the...
+- [`docs/not-yet.md`](docs/not-yet.md): what a Workshop map can and cannot be here: a bowl document with a radius, no obstacles of its own.
+- [`docs/services.md`](docs/services.md): chat and voice (team is the conversation), moderation tools and refusals, stats and awards, identity and faces, which addons are linked and why.
+- [`docs/soak.md`](docs/soak.md): the bot soak: ./game.sh soak, what it judges, the first run's findings.
+- [`docs/testing.md`](docs/testing.md): the three suites, the rules they follow, asserting the mechanism, renders, and the real-deployment check.
+- [`docs/trimmed-comments.md`](docs/trimmed-comments.md): Long comment blocks cut to the three-line rule by the comments gate burn-down, kept here in full by file and original line.
 
 ## Status
 

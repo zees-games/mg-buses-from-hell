@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Not yet
 
 What this game does not do yet, each with where the detail is.

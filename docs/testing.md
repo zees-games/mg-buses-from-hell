@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to docs</a></p>
+
 # Testing
 
 `./game.sh test` parses every script and runs every suite; `./game.sh test headless_net` runs one. `headless_run` also takes `-- --only=<method>` to run one section while working on it.

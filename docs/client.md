@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The client: bodies, camera, HUD, sound, effects, menus
 
 Everything here is built only by `BfhClient`; a dedicated server draws and plays nothing. The client listens to its one world's signals, which a connected client's bridge re-emits from the server's events (see [netcode.md](netcode.md#what-crosses)), so nothing here knows whether it is offline or connected.

@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Pack delivery: what a delivered game may not do
 
 This game is delivered as a signed gs-cloud pack and mounted into the client shell, which is the same build whatever it joins. It was the first game in the family to vendor art, and the first deployed on gs-game, so several forms of the family's one delivery bug were found here. The family view is gs-cloud's [mounting](../../gs-cloud/docs/mounting.md) and [publishing](../../gs-cloud/docs/publishing.md) docs; this is what each rule means in this repository.

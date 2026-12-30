@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Trimmed comment text
 
 Long comment blocks cut to the three-line rule by the comments gate burn-down, kept here in full by file and original line.

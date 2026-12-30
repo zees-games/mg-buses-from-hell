@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The netcode
 
 `game/net/` and `game/bfh_module.gd`. `BfhNetBridge` is the only file that names both the game and gs-net, and its class docs carry the detailed reasoning; this is the shape.

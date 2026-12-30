@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to docs</a></p>
+
 # Bots, and the bus autopilot
 
 A dedicated server is the deployment this game is for, and on one the buses are mostly driven by gs-sim's `GSSimBusPilot` (the constants named below are in its `pilot.rs`; no library, no bot drivers). The module keeps the driving seats full of bots (a bowl with nothing to run away from is a clock that never moves; no other game here needs that rule, because no other game is asymmetric), and `add_player` seats a new driver into any bus nobody is driving, because the common mid-round case is a person disconnecting and a bot filling the seat.

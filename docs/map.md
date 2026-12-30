@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The bowl
 
 `game/bfh_arena.gd` builds the bowl in code on both ends: floor, wall, ledge (the deck), ramp, the stacks and their two lanes, the hook, the tank farm and its back yard, the scaffold, the colonnade, sun and sky. Every feature was added because the map had run out of something for a round to be about; each section below says what.

@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # History: what building this game found
 
 Kept because each could come back, and the story is how to recognise it. Every one was found by running or rendering, and none of them errored. The lessons that are still rules are in the topic docs.

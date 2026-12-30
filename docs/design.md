@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to docs</a></p>
+
 # The design, and the decisions that shape it
 
 **The first asymmetric game in the family.** The drivers cannot lose except to the clock; the runners cannot win except on the clock. Neither side can hurt the other's *position*: a driver cannot be killed and a runner cannot outrun a bus. The only thing either side can change is **the shape of the bowl between them**, which is why the crates are the game rather than scenery in it. Every decision below follows from that.
