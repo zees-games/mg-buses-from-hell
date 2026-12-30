@@ -672,24 +672,17 @@ func set_tick_rate(rate: int) -> bool:
 	return true
 
 ## Whether there is somebody on each side. See [method simulate].
+# native-twin: GSSimSides.both
 func sides_are_playable() -> bool:
-	var has_driver := false
-	var has_runner := false
-
-	for id: StringName in sides:
-		match int(sides[id]):
-			TEAM_DRIVERS:
-				has_driver = true
-			TEAM_RUNNERS:
-				has_runner = true
-
 	if not authoritative:
 		# A client knows the sides from JOIN and TEAM, but not whether the server has decided a round is
 		# playable — and the answer is the whole of the HUD's "waiting for both sides" line, which is the
 		# only thing telling somebody on an empty server that nothing is broken.
 		return remote_playable
 
-	return has_driver and has_runner
+	return _who != null and _who.both(sides, TEAM_DRIVERS, TEAM_RUNNERS)
+
+# --- Reacting
 
 # --- Reacting
 

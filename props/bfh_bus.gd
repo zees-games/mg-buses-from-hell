@@ -91,28 +91,14 @@ func _find_mesh(under: Node, wanted: String) -> MeshInstance3D:
 	return null
 
 
-## Drawn per FRAME and not per tick, like every other visual in this family.
+var _drawn: RefCounted = GSNativeHooks.make(&"GSSimBusesDraw", "the wheels of a bus stand still")
+
+
+## Drawn per FRAME and not per tick, like every other visual in this family: gs-sim steers and rolls the wheels.
+# native-twin: GSSimBusesDraw.wheels
 func _process(delta: float) -> void:
-	if _front.is_empty() and _rear.is_empty():
-		return
-
-	var steering := _mirror_steering
-	var speed := _mirror_speed
-
-	if not _mirrored:
-		steering = _steering_now()
-		speed = _speed_now()
-
-	_roll = wrapf(_roll + (speed / _art_wheel_radius) * delta * _art_sign, -TAU, TAU)
-
-	for wheel in _front:
-		# Yaw first and roll second, which is what Godot's default YXZ order gives:
-		# the hub is steered, and the tyre spins about the axle the steering left it on.
-		# The other order spins the wheel about the bus's axis and it wobbles.
-		wheel.rotation = Vector3(_roll, steering * _art_sign, 0.0)
-
-	for wheel in _rear:
-		wheel.rotation = Vector3(_roll, 0.0, 0.0)
+	if _drawn != null:
+		_drawn.wheels(self, delta)
 
 
 ## The steering angle the simulation is actually using, in radians.
