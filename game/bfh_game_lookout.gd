@@ -37,7 +37,6 @@ func _drive_buses(delta: float) -> void:
 ## drives them all and this is never reached.
 # native-twin: GSSimBusPilot.autopilot
 func _autopilot(player: BfhPlayer, bus: GSVehicleInstance, delta: float) -> GSVehicleCommand:
-	# perf-lint: allow dynamic_call only for a game that overrides this and calls it back
 	if bool(_pilot.autopilot(arena, bus.instance_id, bus, _nearest_runner(bus.position()),
 			arena.routes_through_streets(), delta)):
 		var _sounded := sound_horn(player)
@@ -46,7 +45,6 @@ func _autopilot(player: BfhPlayer, bus: GSVehicleInstance, delta: float) -> GSVe
 
 ## The runner a bot at [param to] chases, or null. A hook, as [method _autopilot] is.
 func _nearest_runner(to: Vector3) -> BfhPlayer:
-	# perf-lint: allow dynamic_call as above
 	return _pilot.nearest_runner(players, sides, runners() if _own_chase else null, to) as BfhPlayer
 
 

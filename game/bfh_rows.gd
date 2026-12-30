@@ -73,4 +73,4 @@ func _seat(players: Dictionary) -> void:  # perf-lint: allow untyped_array the g
 ## Ticks everybody: commands, the movement, then the rides and the hammers, all in gs-sim.
 # native-twin: GSSimBusesTick.tick
 func tick(tick_number: int, delta: float) -> void:
-	_native.call(&"tick", _rows, _seated, tick_number, delta)  # perf-lint: allow dynamic_call the library is optional
+	_native.tick(_rows, _seated, tick_number, delta)

@@ -246,7 +246,7 @@ static var _after: Object = GSNativeHooks.make(&"GSSimBusesTick", "nobody rides 
 ## After the move, which is the only place riding can go. The rows do it for everybody in one call instead.
 func _on_simulated(_tick: int, state: GSFpsState) -> void:
 	if _after != null:
-		_after.call(&"after_move", self, state)  # perf-lint: allow dynamic_call the library is optional
+		_after.after_move(self, state)
 
 
 func delta_for_tick() -> float:

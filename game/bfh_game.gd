@@ -430,7 +430,7 @@ func _clear_bowl() -> void:
 	_bus_ids.clear()
 	# Its clocks are keyed by instance ids that are gone now.
 	if _pilot != null:
-		_pilot.call(&"reset") # perf-lint: allow dynamic_call once a round
+		_pilot.reset()
 
 ## The map menu's change: [param id] now, not after this round. The next bowl is set and a
 ## fresh round begins in it (gs-match's `begin_round_now`: the round called off has no

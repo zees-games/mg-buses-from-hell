@@ -40,12 +40,12 @@ func street_route(from: Vector3, target: Vector3) -> PackedVector3Array:
 ## Whether a bus at [param from] chasing [param target] has to go up the ramp to get
 ## there: the quarry is on the ramp or the deck and the bus is not on the deck yet.
 func ramp_bound(from: Vector3, target: Vector3) -> bool:
-	return _has_roads() and _roads.call(&"ramp_bound", from, target) # perf-lint: allow dynamic_call one per question
+	return _has_roads() and _roads.ramp_bound(from, target)
 
 ## Whether a bus at [param from] is on the ramp or in the strip in front of its foot
 ## where a bus bound up it follows the centreline.
 func lining_up(from: Vector3) -> bool:
-	return _has_roads() and _roads.call(&"lining_up", from) # perf-lint: allow dynamic_call one per question
+	return _has_roads() and _roads.lining_up(from)
 
 ## The clear floor round [param at], in metres: to the nearest obstacle's surface, the
 ## ramp's slab, the deck's face or the wall, whichever is closest. The wall alone without gs-sim.
@@ -57,7 +57,7 @@ func floor_clear_at(at: Vector3) -> float:
 ## Where a bus that faces away from the ramp turns round to go up it: the point on the centreline in front of the foot with
 ## the most clear floor round it. The foot itself without gs-sim.
 func ramp_turn_point() -> Vector3:
-	return _roads.call(&"turn_point") if _has_roads() else ramp_foot() # perf-lint: allow dynamic_call one per question
+	return _roads.turn_point() if _has_roads() else ramp_foot()
 
 ## What a game may override that gs-sim's `GSSimBusRoads` would step around.
 const ROADS_HOOKS: PackedStringArray = [
@@ -101,7 +101,7 @@ func _build_roads() -> void:
 	var _held: int = _roads.call(&"set_bowl", _obstacles, _obstacle_radii, radius, boxes) # perf-lint: allow dynamic_call only when the bowl changed
 	var turn := _ramp.transform.basis.orthonormalized() if _roads_ramp else Basis.IDENTITY
 	var on := _ramp.transform.origin + turn.y * (RAMP_THICKNESS * 0.5) if _roads_ramp else Vector3.ZERO
-	_roads.call(&"set_ramp", _roads_ramp, turn.y, on, ramp_foot(), radius) # perf-lint: allow dynamic_call only when the bowl changed
+	_roads.set_ramp(_roads_ramp, turn.y, on, ramp_foot(), radius)
 
 ## `bfh_arena.gd`, the last arena script this repository ships, from the chain of the one that runs.
 func _shipped_script() -> Script:

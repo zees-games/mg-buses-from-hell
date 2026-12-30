@@ -96,13 +96,13 @@ func _pointer_ours() -> bool:
 static func _make_client_frame() -> Object:
 	var frame := GSNativeHooks.make(&"GSSimClientFrame", "the client sends no input and its cameras do not move")
 	if frame != null:
-		frame.call(&"setup", [GSFpsCommand, GSSpectatorFreeCam, GSCameraProbe])  # perf-lint: allow dynamic_call the library is optional
+		frame.setup([GSFpsCommand, GSSpectatorFreeCam, GSCameraProbe])
 	return frame
 
 ## The sampled command, on a connected client, once per tick the clock says has passed.
 func _physics_process(delta: float) -> void:
 	if _client_frame != null:
-		_client_frame.call(&"input_buses", self, delta, BfhNetCommand.BUTTON_SWING)  # perf-lint: allow dynamic_call the library is optional
+		_client_frame.input_buses(self, delta, BfhNetCommand.BUTTON_SWING)
 
 func _process(delta: float) -> void:
 	_sync_touch()
@@ -155,7 +155,7 @@ func _process(delta: float) -> void:
 	if _eyes == null:
 		_eyes = GSNativeHooks.make(&"GSSimEyeRig", "the camera does not follow the player")
 	if _eyes != null:
-		var _speed: float = _eyes.call(&"place", player, camera, BfhPlayer.EYE_HEIGHT, Vector2.ZERO, not player.riding)  # perf-lint: allow dynamic_call the library is optional
+		var _speed: float = _eyes.place(player, camera, BfhPlayer.EYE_HEIGHT, Vector2.ZERO, not player.riding)
 
 	_place_third_person(delta)
 
@@ -176,7 +176,7 @@ func _present_viewmodel() -> void:
 ## roof when driving, so the bus being driven is not what stops it.
 func _place_third_person(delta: float) -> void:
 	if _client_frame != null:
-		_client_frame.call(&"buses_third_person", self, delta, THIRD_PERSON_OFFSET, THIRD_PERSON_BUS_OFFSET, BUS_PIVOT_RISE)  # perf-lint: allow dynamic_call the library is optional
+		_client_frame.buses_third_person(self, delta, THIRD_PERSON_OFFSET, THIRD_PERSON_BUS_OFFSET, BUS_PIVOT_RISE)
 
 ## The view key: the other view if the server's `mp_forceview` allows it.
 func toggle_view() -> void:
@@ -194,7 +194,7 @@ func _other_players() -> Array:
 
 ## Puts [param eye] where a runner who is out is looking. Returns whether it did.
 static func present_spectator_camera(p_game: BfhGame, own: BfhPlayer, eye: Camera3D) -> bool:
-	return _client_frame != null and _client_frame.call(&"buses_spectator_camera", p_game, own, eye)  # perf-lint: allow dynamic_call the library is optional
+	return _client_frame != null and _client_frame.buses_spectator_camera(p_game, own, eye)
 
 static var _draw: Object = GSNativeHooks.make(&"GSSimBusesDraw", "nobody is drawn")
 
@@ -402,7 +402,7 @@ func toggle_roam() -> void:
 ## slow, the mouse to look. Only the camera moves; the body stays where it fell.
 func _drive_free_camera() -> void:
 	if _client_frame != null:
-		_client_frame.call(&"buses_free_camera", self)  # perf-lint: allow dynamic_call the library is optional
+		_client_frame.buses_free_camera(self)
 
 ## Mouse motion while roaming, as radians for [method GSSpectatorFreeCam.look]: positive x
 ## turns left (mouse right is negative), positive y looks up (mouse down is negative).
