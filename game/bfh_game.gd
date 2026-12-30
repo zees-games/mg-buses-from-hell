@@ -590,22 +590,21 @@ func simulate(delta: float) -> void:
 	_step(delta)
 
 ## A tick under a cover: the bodies move and settle, nothing else happens. A body the gate has
-## frozen skips itself (see [method BfhPlayer.simulate]).
+## frozen skips itself (see [method BfhPlayer.before_tick]).
 func _step_bodies_only(delta: float) -> void:
 	_walk_players(delta)
 
 
-## Everybody's movement tick: one native call ([BfhRows]), or player by player where the rows are not to be had.
-# hot-script: the walk is GSSimRosterLanes.run; the loop below is the one older pins already ran
+## Everybody's movement tick, one native call ([BfhRows]): the roster's rows, or each player's own controller where the
+## rows are not to be had (a client's mirror, `native_walk` off).
+# native-twin: GSSimBusesTick.each
 func _walk_players(delta: float) -> void:
 	if not authoritative or not config.native_walk or delta <= 0.0:
 		_rows.release()
 	elif _rows.ready(players):
 		_rows.tick(_tick, delta)
 		return
-	for id: StringName in players:
-		var player: BfhPlayer = players[id]
-		player.simulate(_tick, delta)
+	_rows.each(players, _tick, delta)
 
 ## One simulated tick, numbered by the netcode. What the bridge uses.
 func tick_once(tick: int) -> void:

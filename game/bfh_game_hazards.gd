@@ -54,7 +54,8 @@ const BUS_HALF_HEIGHT := 2.5
 const BUS_BREAK_SPEED := 4.0
 
 ## gs-sim's `GSSimBuses`: which runners each bus hits and which props it drives into. A game changes what a hit does
-## in [method _bus_hit] and [method is_loading].
+## in [method _bus_hit] and [method is_loading], or writes a step of the turn itself: [method driver_of],
+## [method _hit_runners], [method _roof_of], [method _touch] and [method _break_props_under] are called when overridden.
 var _turns: RefCounted = _make_turns()
 
 
@@ -109,6 +110,25 @@ func _bus_hit(player: BfhPlayer, by: StringName, closing: float, offset: Vector3
 	# somebody standing still and leaves them standing still is the one thing in this
 	# game that would look broken from every angle.
 	player.controller.state.velocity += offset.normalized() * closing * 0.6
+
+## Every runner against one bus, each asked of [method _touch].
+# native-twin: GSSimBuses.hit_runners
+func _hit_runners(body: RigidBody3D, bus_velocity: Vector3, by: StringName) -> void:
+	if _turns != null:
+		_turns.hit_runners(self, body, bus_velocity, by)
+
+
+## One player against one bus whose hull ends at [param roof]: [method _bus_hit] when it hits, and whether it did.
+# native-twin: GSSimBuses.touch_runner
+func _touch(id: StringName, body: RigidBody3D, roof: float, bus_velocity: Vector3, by: StringName) -> bool:
+	return _turns != null and bool(_turns.touch_runner(self, id, body, roof, bus_velocity, by))
+
+
+## The top of a bus's hull, in world height.
+# native-twin: GSSimBuses.roof_of
+func _roof_of(body: RigidBody3D) -> float:
+	return _turns.roof_of(body) if _turns != null else body.global_position.y
+
 
 ## The props under one bus, hit at [param speed].
 # native-twin: GSSimBuses.break_under

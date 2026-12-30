@@ -15,9 +15,7 @@ const DRIVE_STEPS: PackedStringArray = [
 	"_round_the_blocks", "_block_ahead", "block_positions", "_hold_runners",
 ]
 const CLOCK_STEPS: PackedStringArray = ["_unstick", "_upright"]
-const TURN_STEPS: PackedStringArray = [
-	"_bus_turn", "_hit_runners", "_touch", "_roof_of", "driver_of", "_break_props_under", "_is_under", "_strike",
-]
+const TURN_STEPS: PackedStringArray = ["_bus_turn", "_is_under", "_strike"]
 
 var _lookout: RefCounted = null
 var _lookout_asked := false
@@ -58,7 +56,8 @@ func _setup_lookout() -> void:
 	GSNativeHooks.moved(self, _shipped_script(), DRIVE_STEPS, "bus drivers' steps",
 		"_autopilot, _nearest_runner, runners or the bot_* settings")
 	GSNativeHooks.moved(self, _shipped_script(), CLOCK_STEPS, "bus clocks", "_on_bus_freed or _on_bus_stood")
-	GSNativeHooks.moved(self, _shipped_script(), TURN_STEPS, "bus hits", "_bus_hit or is_loading")
+	GSNativeHooks.moved(self, _shipped_script(), TURN_STEPS, "bus hits",
+		"_bus_hit, is_loading, _hit_runners, _touch, _roof_of, driver_of or _break_props_under")
 	_lookout = ClassDB.instantiate(&"GSSimBusLookout")
 	_pilot.set_game(null, _lookout, GSFpsCommand.BUTTON_CROUCH, TEAM_RUNNERS, GSVehicleCommand.new)
 

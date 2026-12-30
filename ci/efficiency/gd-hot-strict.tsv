@@ -1,7 +1,6 @@
 # gd-native-strict
 # Baselines only shrink: scripts/<gate> --update lowers or drops entries and refuses to add.
 game/bfh_client.gd::_adopt::unported_gdscript	19
-game/bfh_game.gd::_walk_players::unported_gdscript	8
 game/bfh_game.gd::asked_start_map::unported_gdscript	2
 game/bfh_game.gd::start::unported_gdscript	12
 game/bfh_game_roster.gd::remove_player::unported_gdscript	21

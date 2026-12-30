@@ -28,12 +28,6 @@ const BfhFigure := preload("bfh_figure.gd")
 const BfhAvatars := preload("bfh_avatars.gd")
 const BfhHammer := preload("bfh_hammer.gd")
 
-const ROSTER_WALK := "res://addons/gs_player_controller/fp/nodes/gs_fps_roster_walk.gd"
-
-## gs-player-controller's roster walk (its API 79), one for all players, while `native_walk` is on. Null on an older addon.
-static var walk: RefCounted = null
-static var _walk_looked := false
-
 ## One person in the bowl: their movement, their view, their health, and their hammer.
 
 # No `const CHANNEL`.
@@ -182,19 +176,8 @@ static func tunables_for(config: BfhConfig) -> GSFpsTunables:
 	return t
 
 
-## Called once per simulated tick by the world.
-func simulate(tick: int, delta: float) -> void:
-	if not before_tick(delta):
-		return
-
-	step_controller(tick, delta)
-
-	if hammer != null:
-		hammer.advance(delta)
-
-
 ## What comes before the controller's tick: the command. False when this body does not move itself this tick.
-# hot-script: the game's own key sampling and load gate, as simulate did it
+# hot-script: the game's own key sampling and load gate
 func before_tick(delta: float) -> bool:
 	# The world calls this by name, so a body the load gate froze is skipped here.
 	if is_inside_tree() and not can_process():
@@ -213,19 +196,6 @@ func before_tick(delta: float) -> bool:
 	# reads the pending command out for that. Not simulating is what stops the controller writing its
 	# own answer into a transform the vehicle owns.
 	return not riding
-
-
-## The controller's tick on the server: through [member walk] when the addon has it. A client's replay calls the controller.
-func step_controller(tick: int, delta: float) -> void:
-	var walking := config != null and config.native_walk
-	if walking and not _walk_looked:
-		_walk_looked = true
-		if ResourceLoader.exists(ROSTER_WALK):
-			walk = (load(ROSTER_WALK) as GDScript).new()
-	if walk == null or not walking:
-		controller.simulate_tick(tick, delta)
-		return
-	var _walked: bool = walk.call(&"tick", controller, tick, delta)  # perf-lint: allow dynamic_call an addon script older pins lack
 
 
 ## Whether the after-move comes from the controller's signal; off while [BfhRows] does it for everybody.

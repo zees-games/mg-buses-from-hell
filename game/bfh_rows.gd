@@ -2,7 +2,7 @@ extends RefCounted
 
 ## The players' movement tick as one native loop: gs-player-controller's roster rows (its API 88), one row a player.
 ## Riding a prop comes after everybody has moved, for those on one (gs-sim's [code]GSSimBusesTick[/code]).
-## [method ready] is false on an older addon or without the native class: the game then ticks each player itself.
+## [method ready] is false on an older addon or without the native class: the game then calls [method each].
 
 const BfhPlayer := preload("bfh_player.gd")
 const ROSTER_ROWS := "res://addons/gs_player_controller/fp/nodes/gs_fps_roster_rows.gd"
@@ -74,3 +74,10 @@ func _seat(players: Dictionary) -> void:  # perf-lint: allow untyped_array the g
 # native-twin: GSSimBusesTick.tick
 func tick(tick_number: int, delta: float) -> void:
 	_native.tick(_rows, _seated, tick_number, delta)
+
+
+## Everybody's tick through their own controllers, for a world where [method tick] may not run.
+# native-twin: GSSimBusesTick.each
+func each(players: Dictionary, tick_number: int, delta: float) -> void:  # perf-lint: allow untyped_array the game's own table
+	if _native != null:
+		_native.each(players, tick_number, delta)

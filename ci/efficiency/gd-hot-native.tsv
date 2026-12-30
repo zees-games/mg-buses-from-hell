@@ -286,8 +286,6 @@ game/bfh_player.gd::give_hammer::hot_gdscript	2
 game/bfh_player.gd::present_beacon::hot_gdscript	2
 game/bfh_player.gd::present_body::hot_gdscript	1
 game/bfh_player.gd::set_riding::hot_gdscript	4
-game/bfh_player.gd::simulate::hot_gdscript	5
-game/bfh_player.gd::step_controller::hot_gdscript	9
 game/bfh_player.gd::tunables_for::hot_gdscript	15
 game/bfh_progress.gd::_begin::hot_gdscript	5
 game/bfh_progress.gd::_end::hot_gdscript	5
