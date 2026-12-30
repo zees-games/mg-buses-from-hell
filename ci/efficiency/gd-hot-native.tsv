@@ -189,7 +189,6 @@ game/bfh_game.gd::delta_for_tick::hot_gdscript	1
 game/bfh_game.gd::ensure_runtime::hot_gdscript	5
 game/bfh_game.gd::set_round_seconds::hot_gdscript	3
 game/bfh_game.gd::set_tick_rate::hot_gdscript	8
-game/bfh_game.gd::sides_are_playable::hot_gdscript	11
 game/bfh_game.gd::simulate::hot_gdscript	5
 game/bfh_game.gd::start::hot_gdscript	8
 game/bfh_game.gd::tick_once::hot_gdscript	4
@@ -521,6 +520,5 @@ game/net/bfh_request.gd::_validate::hot_gdscript	3
 game/net/bfh_request.gd::_write::hot_gdscript	2
 game/net/bfh_request.gd::fits::hot_gdscript	1
 game/net/bfh_request.gd::reader::hot_gdscript	1
-props/bfh_bus.gd::_process::hot_gdscript	12
 props/bfh_bus.gd::_speed_now::hot_gdscript	1
 props/bfh_bus.gd::_steering_now::hot_gdscript	5
