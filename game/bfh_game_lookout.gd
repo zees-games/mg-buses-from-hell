@@ -18,6 +18,7 @@ const CLOCK_STEPS: PackedStringArray = ["_unstick", "_upright"]
 const TURN_STEPS: PackedStringArray = ["_bus_turn", "_is_under", "_strike"]
 
 var _lookout: RefCounted = null
+var _new_bus_command: Callable = GSVehicleCommand.new
 var _lookout_asked := false
 var _own_chase := false
 

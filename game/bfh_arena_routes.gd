@@ -16,26 +16,25 @@ func routes_through_streets() -> bool:
 ## How far a bus's centre is kept off every obstacle, the wall and the slabs by
 ## [method street_route]: `BfhConfig.bot_route_clearance`, written here by the world before each
 ## bot steers. Changing it rebuilds the grid on the next route.
-var route_clearance: float = 3.4:
+var _route_clearance: float = 3.4
+var route_clearance: float:
+	get: return _route_clearance
 	set(value):
-		if not is_equal_approx(value, route_clearance):
-			route_clearance = value
+		if not is_equal_approx(value, _route_clearance):
+			_route_clearance = value
 			_route = null
 
-var _route: BfhRoute = null
+var _route: RefCounted = null
+var _route_grid: AStarGrid2D = null
+var _route_native: RefCounted = GSNativeHooks.make(&"GSSimBusPilot", "the bus needs the street grid")
 
 ## The waypoints a bus at [param from] follows to [param target] through the streets, not
 ## including where it is, or empty when the straight line is clear. See [BfhRoute].
 func street_route(from: Vector3, target: Vector3) -> PackedVector3Array:
-	if _route == null:
-		_route = BfhRoute.new()
-		var deck_front := -(radius - LEDGE_DEPTH)
-		var slabs: Array[Rect2] = [
-			Rect2(-RAMP_WIDTH * 0.5, deck_front, RAMP_WIDTH, ramp_foot().z - deck_front),
-			Rect2(-LEDGE_WIDTH * 0.5, -radius, LEDGE_WIDTH, LEDGE_DEPTH),
-		]
-		_route.build(radius, _obstacles, _obstacle_radii, slabs, route_clearance)
-	return _route.plan(from, target)
+	if _route_native == null:
+		return PackedVector3Array()
+	return _route_native.street(self, from, target)
+
 
 ## Whether a bus at [param from] chasing [param target] has to go up the ramp to get
 ## there: the quarry is on the ramp or the deck and the bus is not on the deck yet.
@@ -78,30 +77,7 @@ var _roads_radius := 0.0
 
 ## Whether the library answers for this bowl as it stands now; hands it the bowl again when that changed.
 func _has_roads() -> bool:
-	if not _roads_asked:
-		_roads_asked = true
-		GSNativeHooks.moved(self, _shipped_script(), ROADS_STEPS, "bus roads' steps", ", ".join(ROADS_HOOKS))
-		if GSSim.has(&"bus_roads") and not GSNativeHooks.overridden(self, _shipped_script(), ROADS_HOOKS, "bus roads"):
-			_roads = ClassDB.instantiate(GSSim.MODULES.get(&"bus_roads", &""))  # perf-lint: allow dynamic_call made once; MODULES.get keeps an older gs-sim parsing
-	if _roads == null:
-		return false
-	if _roads_count != _obstacles.size() or _roads_ramp != (_ramp != null) or _roads_radius != radius:
-		_build_roads()
-	return true
-
-func _build_roads() -> void:
-	_roads_count = _obstacles.size()
-	_roads_ramp = _ramp != null
-	_roads_radius = radius
-	var deck_z := -(radius - LEDGE_DEPTH)
-	var boxes := PackedFloat64Array()
-	if _roads_ramp:
-		boxes.append_array([-RAMP_WIDTH * 0.5, RAMP_WIDTH * 0.5, deck_z, ramp_foot().z]) # perf-lint: allow alloc only when the bowl changed
-	boxes.append_array([-LEDGE_WIDTH * 0.5, LEDGE_WIDTH * 0.5, -radius, deck_z]) # perf-lint: allow alloc only when the bowl changed
-	var _held: int = _roads.call(&"set_bowl", _obstacles, _obstacle_radii, radius, boxes) # perf-lint: allow dynamic_call only when the bowl changed
-	var turn := _ramp.transform.basis.orthonormalized() if _roads_ramp else Basis.IDENTITY
-	var on := _ramp.transform.origin + turn.y * (RAMP_THICKNESS * 0.5) if _roads_ramp else Vector3.ZERO
-	_roads.set_ramp(_roads_ramp, turn.y, on, ramp_foot(), radius)
+	return _route_native != null and _route_native.prepare_roads(self)
 
 ## `bfh_arena.gd`, the last arena script this repository ships, from the chain of the one that runs.
 func _shipped_script() -> Script:
