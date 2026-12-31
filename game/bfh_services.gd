@@ -15,7 +15,7 @@ const CH_ADMIN := &"admin"
 const CH_WHISPER := &"whisper"
 
 
-## The bridge, for the roster lookup `_position_of` needs. Set before [method setup].
+## The bridge, for the roster lookup [method _player_of] and gs-sim's `_position_of` need. Set before [method setup].
 var bridge: BfhNetBridge = null
 
 
@@ -128,16 +128,6 @@ func _voice_default_channel() -> int:
 func _team_of(peer_id: int) -> int:
 	var player := _player_of(peer_id)
 	return (game as BfhGame).team_of(player.player_id) if player != null else 0
-
-
-@warning_ignore("native_method_override")
-func _position_of(peer_id: int) -> Vector3:
-	var player := _player_of(peer_id)
-
-	# [b]The simulated state, not the node.[/b] A driver is not reparented into the bus in
-	# this game — the ride is told not to carry rider nodes — but the state is still the
-	# position the simulation agreed on, and the node is wherever the last frame drew them.
-	return player.controller.state.position if player != null else Vector3.ZERO
 
 
 func _player_of(peer_id: int) -> BfhPlayer:

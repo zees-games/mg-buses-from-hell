@@ -301,7 +301,6 @@ game/bfh_services.gd::_mod_position::hot_gdscript	2
 game/bfh_services.gd::_mod_teleport::hot_gdscript	4
 game/bfh_services.gd::_mod_unsupported::hot_gdscript	6
 game/bfh_services.gd::_player_of::hot_gdscript	6
-game/bfh_services.gd::_position_of::hot_gdscript	2
 game/bfh_services.gd::_services_name::hot_gdscript	1
 game/bfh_services.gd::_team_of::hot_gdscript	2
 game/bfh_services.gd::_voice_config::hot_gdscript	1
