@@ -292,8 +292,8 @@ func _test_loading_cover() -> void:
 	game._on_prop_exploded(at, 6.0, 5.0, 0.0, &"")
 	_check(health.health < after_bus, "and so does the blast", "%s -> %s" % [after_bus, health.health])
 
-	_check(not bool(game.loading_fn.call(&"bot7")) and not bool(game.loading_fn.call(&"u99999")),
-		"a bot, or a seat the roster does not hold, is never loading")
+	_check(not bool(game.loading_fn.call(99999)),
+		"a seat the roster does not hold, is never loading")
 
 	link.disconnect_from_server("done")
 	var gone := false

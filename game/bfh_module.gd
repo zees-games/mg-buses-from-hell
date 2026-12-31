@@ -65,8 +65,7 @@ func _game_load() -> GSResult:
 
 	# Nobody is hurt behind a loading cover: the roster is GSGameModule's, so ask it by userid
 	# (a bot's key has none, and the roster holds nobody it did not seat).
-	world.loading_fn = func(key: StringName) -> bool:
-		return is_loading(BfhNetBridge.session_of(key))
+	world.loading_fn = is_loading
 
 	add_command("bfh_status", _cmd_status, "Show the round, the bowl and the buses")
 	add_command("bfh_net", _cmd_net, "Show what the netcode is doing")

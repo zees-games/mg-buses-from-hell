@@ -33,7 +33,7 @@ var sides: Dictionary = {}
 
 var _bus_ids: Array[int] = []
 
-## Whether a player's client is still behind its loading cover: `func(player_key: StringName) -> bool`.
+## Whether a player's client is still behind its loading cover: `func(userid: int) -> bool`.
 ## The server module fills it from gs-game's roster; unset (offline, a suite, a bot) nobody is
 ## loading, so every offline suite is unchanged. A covered client froze itself and cannot see.
 var loading_fn: Callable = Callable()
