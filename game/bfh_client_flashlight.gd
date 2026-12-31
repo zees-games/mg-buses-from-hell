@@ -15,23 +15,6 @@ var _eye_light: RefCounted = GSNativeHooks.make(&"GSSimEyeLight", "the flashligh
 var _beams: RefCounted = ClassDB.instantiate(&"GSSimPlayerBeams")
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if InputMap.has_action(BfhBindings.FLASHLIGHT) and event.is_action_pressed(BfhBindings.FLASHLIGHT) \
-			and not _covered() and player != null and _can_switch_light():
-		if flash != null:
-			var _asked := flash.toggle()
-		get_viewport().set_input_as_handled()
-		return
-
-	super(event)
-
-
-## Whether this player may use the switch: alive, not watching.
-func _can_switch_light() -> bool:
-	return player.health != null and player.health.alive and not is_roaming() \
-		and not (game.spectate != null and game.spectate.is_spectating(player.player_id))
-
-
 ## Whether the camera is this player's own eye (first person, not watching anybody).
 func _eye_is_ours() -> bool:
 	return not third_person and not is_roaming() \

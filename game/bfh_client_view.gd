@@ -165,79 +165,6 @@ static func present_frame(
 ## Whether the mouse button is down this frame. Read by [method _physics_process].
 var _swinging: bool = false
 
-func _unhandled_input(event: InputEvent) -> void:
-	# Tab, M and a click taking the pointer back are the platform's (GSGameClient).
-	if event.is_action_pressed("ui_cancel"):
-		# Opens the settings when the menu left this Escape alone, because a released pointer with nothing
-		# on screen to click was a key that did half a job. A second Escape never reaches here: gs-ui's
-		# stack sits deeper in the tree, sees it first, and closes the screen.
-		if settings != null:
-			settings.open()
-		return
-
-	# Nothing below acts while the cover is up: no swing, jump or look.
-	if _covered():
-		return
-
-	# A finger on the steer pad or the look half. The overlay forwards its own to the sampler (and the mouse the engine
-	# emulates from a touch is dropped further down, once a spectator's tap has had it); only a touch it does not
-	# take (a menu is up, the overlay is off) reaches the sampler from here.
-	if event is InputEventScreenTouch or event is InputEventScreenDrag:
-		if _touch != null and _touch.takes(event):
-			return
-		var touch_sampler := _active_sampler()
-		if touch_sampler is GSFpsTouchSampler:
-			(touch_sampler as GSFpsTouchSampler).set_screen_width(get_viewport().get_visible_rect().size.x)
-		if touch_sampler != null:
-			touch_sampler.handle_event(event)
-		return
-
-	# A runner who is out: the mouse and the jump key are the spectator's, and nothing
-	# below — a swing, a turn — means anything for somebody who is not in the round.
-	if player != null and game.spectate != null and game.spectate.is_spectating(player.player_id):
-		if InputMap.has_action(BfhBindings.ROAM) and event.is_action_pressed(BfhBindings.ROAM):
-			toggle_roam()
-			return
-
-		# A free camera turns on the mouse, and the clicks and the jump key belong to it:
-		# next, back and the view change mean nothing without a target.
-		if is_roaming():
-			if event is InputEventMouseMotion and _pointer_ours():
-				_roam_mouse(event as InputEventMouseMotion)
-			return
-
-		var ask := spectator_ask(event)
-		if ask >= 0:
-			_ask_to_watch(ask)
-		return
-
-	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo \
-			and InputMap.has_action(BfhBindings.VIEW) and event.is_action(BfhBindings.VIEW):
-		toggle_view()
-		return
-
-	# The mouse a touch emulates is the overlay's finger already: a second swing or look.
-	if event is InputEventMouse and _touch != null and _touch.takes(event):
-		return
-
-	if event is InputEventMouseButton:
-		var button := event as InputEventMouseButton
-
-		if button.button_index == MOUSE_BUTTON_LEFT:
-			_set_swing(button.pressed)
-
-	if player == null:
-		return
-
-	# EVERY event, not only motion: the sampler latches button presses, which is how a wheel
-	# tick (press and release in one pair) reaches a command as one jump. Its `suspended`
-	# flag already gates this while a menu or chat is up, as it does Space.
-	if _pointer_ours():
-		if _offline and player.sampler != null:
-			player.sampler.handle_event(event)
-		elif _sampler != null:
-			_sampler.handle_event(event)
-
 func _active_sampler() -> GSFpsSampler:
 	if _offline and player != null and player.sampler != null:
 		return player.sampler
@@ -341,19 +268,6 @@ func _drive_free_camera() -> void:
 	if _client_frame != null:
 		_client_frame.buses_free_camera(self)
 
-## Mouse motion while roaming, as radians for [method GSSpectatorFreeCam.look]: positive x
-## turns left (mouse right is negative), positive y looks up (mouse down is negative).
-func _roam_mouse(motion: InputEventMouseMotion) -> void:
-	var sampler := _sampler if _sampler != null else player.sampler
-	var degrees := 0.12
-	var invert := 1.0
-
-	if sampler != null and sampler.tunables != null:
-		degrees = sampler.tunables.mouse_sensitivity
-		invert = -1.0 if sampler.tunables.invert_look_y else 1.0
-
-	_roam_look += Vector2(-motion.relative.x, -motion.relative.y * invert) * deg_to_rad(degrees)
-
 func _swing_locally() -> void:
 	if player == null or game == null:
 		return
@@ -421,4 +335,3 @@ func _look_position(row: Dictionary) -> Variant:
 ## True while the load gate covers the screen: no input, no prediction sampling, no round clock.
 func _covered() -> bool:
 	return gate != null and not gate.is_open()
-
