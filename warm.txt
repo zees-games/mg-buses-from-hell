@@ -666,7 +666,6 @@ game/net/bfh_net_bridge.gd
 game/net/bfh_net_bridge_apply.gd
 game/net/bfh_net_bridge_base.gd
 game/net/bfh_net_bridge_server.gd
-game/net/bfh_net_bridge_toys.gd
 game/net/bfh_net_command.gd
 game/net/bfh_net_link.gd
 game/net/bfh_player_net.gd

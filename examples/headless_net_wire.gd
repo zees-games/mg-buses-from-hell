@@ -38,13 +38,16 @@ class EngineErrors extends Logger:
 		_lock.unlock()
 		return out
 
+## A message written and read back by the native table, cut to [param keep] bytes when that is not negative.
+func _carry(kind: int, fields: Array, keep: int = -1) -> Dictionary:
+	var body: PackedByteArray = BfhSeatWire.net.pack(kind, fields)
+	return BfhSeatWire.net.unpack(kind, body if keep < 0 else body.slice(0, keep), GSPlayerDeath)
+
 ## Every encoder against its decoder, because nothing else checks that they are inverses.
 func _test_the_wire() -> void:
 	_section("the wire format")
 
-	var hello := BfhEvents.read_hello(GSNetReader.new(
-		BfhEvents.write_hello(SESSION, 128, 9001, 44.0, 180.0, "wide", 6.6)
-	))
+	var hello := _carry(BfhEvents.Kind.HELLO, [SESSION, 128, 9001, 44.0, 180.0, "wide", 6.6, "", true, ""])
 	_check(bool(hello["ok"]), "hello round-trips")
 	_check(int(hello["player_id"]) == SESSION, "hello: who you are")
 	_check(int(hello["tick_rate"]) == 128, "hello: at what rate")
@@ -65,21 +68,19 @@ func _test_the_wire() -> void:
 		"%s, %.3f" % [str(hello["hook_layout"]), float(hello["courtyard_west_lane"])]
 	)
 
-	var bowl := BfhEvents.read_bowl(GSNetReader.new(BfhEvents.write_bowl(54.0, "tight", 7.6)))
+	var bowl := _carry(BfhEvents.Kind.BOWL, [54.0, "tight", 7.6, "", true, ""])
 	_check(bool(bowl["ok"]) and absf(float(bowl["arena_radius"]) - 54.0) < 0.05
 			and str(bowl["hook_layout"]) == "tight" and absf(float(bowl["courtyard_west_lane"]) - 7.6) < 0.005,
 		"bowl round-trips: the map a vote changed between rounds", str(bowl))
 
-	var open_bowl := BfhEvents.read_bowl(GSNetReader.new(BfhEvents.write_bowl(46.0, "tight", 7.6, "", false)))
+	var open_bowl := _carry(BfhEvents.Kind.BOWL, [46.0, "tight", 7.6, "", false, ""])
 	_check(bool(bowl["south_run"]) and bool(open_bowl["ok"]) and not bool(open_bowl["south_run"]),
 		"bowl: the south run travels with it, on unless the server built the rim open")
 
 	_check(str(hello["district"]) == "" and str(bowl["district"]) == "",
 		"neither names a district unless the map is one")
-	var town_hello := BfhEvents.read_hello(GSNetReader.new(
-		BfhEvents.write_hello(SESSION, 128, 9001, 52.0, 180.0, "tight", 7.6, "bfh_hill_town")))
-	var town_bowl := BfhEvents.read_bowl(GSNetReader.new(
-		BfhEvents.write_bowl(56.0, "tight", 7.6, "bfh_suburb")))
+	var town_hello := _carry(BfhEvents.Kind.HELLO, [SESSION, 128, 9001, 52.0, 180.0, "tight", 7.6, "bfh_hill_town", true, ""])
+	var town_bowl := _carry(BfhEvents.Kind.BOWL, [56.0, "tight", 7.6, "bfh_suburb", true, ""])
 	_check(bool(town_hello["ok"]) and str(town_hello["district"]) == "bfh_hill_town"
 			and bool(town_bowl["ok"]) and str(town_bowl["district"]) == "bfh_suburb",
 		"hello and bowl carry the district a client must build", "%s, %s" % [town_hello["district"], town_bowl["district"]])
@@ -93,29 +94,22 @@ func _test_the_wire() -> void:
 
 ## Join, with and without a face, and a side change.
 func _wire_join_and_team() -> void:
-	var join := BfhEvents.read_join(GSNetReader.new(
-		BfhEvents.write_join(SESSION, 31, "Ada", BfhGame.TEAM_DRIVERS)
-	))
+	var join := _carry(BfhEvents.Kind.JOIN, [SESSION, 31, "Ada", BfhGame.TEAM_DRIVERS, ""])
 	_check(bool(join["ok"]) and int(join["net_id"]) == 31, "join round-trips")
 	_check(str(join["name"]) == "Ada", "join: with a name")
 	_check(int(join["team"]) == BfhGame.TEAM_DRIVERS, "join: and a side")
-	_check(join["avatar"] == null, "join: and no face is the stock person, not a refused join")
+	_check(str(join["avatar"]) == "", "join: and no face is the stock person, not a refused join")
 
 	var face := BfhAvatars.stock_avatar(&"u1")
 	face.set_part(BfhAvatars.SLOT_SKIN, &"skin_k")
-	var faced := BfhEvents.read_join(GSNetReader.new(
-		BfhEvents.write_join(SESSION, 31, "Ada", BfhGame.TEAM_RUNNERS, face)
-	))
+	var faced := _carry(BfhEvents.Kind.JOIN, [SESSION, 31, "Ada", BfhGame.TEAM_RUNNERS, JSON.stringify(face.to_dict())])
 	_check(
-		bool(faced["ok"]) and faced["avatar"] is GSAvatar
-			and (faced["avatar"] as GSAvatar).digest() == face.digest()
+		bool(faced["ok"]) and (GSAvatar.from_dict(JSON.parse_string(str(faced["avatar"]))).value as GSAvatar).digest() == face.digest()
 			and int(faced["team"]) == BfhGame.TEAM_RUNNERS,
 		"join: and a face, after the side rather than in front of it"
 	)
 
-	var team := BfhEvents.read_team(GSNetReader.new(
-		BfhEvents.write_team(SESSION, BfhGame.TEAM_RUNNERS)
-	))
+	var team := _carry(BfhEvents.Kind.TEAM, [SESSION, BfhGame.TEAM_RUNNERS])
 	_check(
 		bool(team["ok"]) and int(team["team"]) == BfhGame.TEAM_RUNNERS,
 		"a side change round-trips"
@@ -126,9 +120,7 @@ func _wire_join_and_team() -> void:
 ## Props, a bus, a removal and a seat.
 func _wire_props_and_seat() -> void:
 	var at := Vector3(12.5, 1.25, -30.75)
-	var prop := BfhEvents.read_prop(GSNetReader.new(
-		BfhEvents.write_prop(17, BfhContent.BARREL, at, false)
-	))
+	var prop := _carry(BfhEvents.Kind.PROP, [17, BfhContent.BARREL, at, false])
 	_check(bool(prop["ok"]) and int(prop["net_id"]) == 17, "a prop round-trips")
 	_check(
 		(prop["kind_id"] as StringName) == BfhContent.BARREL,
@@ -141,23 +133,19 @@ func _wire_props_and_seat() -> void:
 	)
 	_check(not bool(prop["vehicle"]), "prop: and it is not a vehicle")
 
-	var bus := BfhEvents.read_prop(GSNetReader.new(
-		BfhEvents.write_prop(18, BfhContent.BUS, at, true)
-	))
+	var bus := _carry(BfhEvents.Kind.PROP, [18, BfhContent.BUS, at, true])
 	_check(
 		bool(bus["ok"]) and bool(bus["vehicle"]),
 		"and a bus round-trips as one, which is which catalogue to look in"
 	)
 
-	var gone := BfhEvents.read_prop_gone(GSNetReader.new(
-		BfhEvents.write_prop_gone(17, GSPropSpawner.REASON_CLEANUP)
-	))
+	var gone := _carry(BfhEvents.Kind.PROP_GONE, [17, GSPropSpawner.REASON_CLEANUP])
 	_check(
 		bool(gone["ok"]) and (gone["reason"] as StringName) == GSPropSpawner.REASON_CLEANUP,
 		"a removal round-trips, with the reason"
 	)
 
-	var seat := BfhEvents.read_seat(GSNetReader.new(BfhEvents.write_seat(SESSION, 18, true)))
+	var seat := _carry(BfhEvents.Kind.SEAT, [SESSION, 18, true])
 	_check(
 		bool(seat["ok"]) and bool(seat["seated"]) and int(seat["net_id"]) == 18,
 		"a seat round-trips"
@@ -168,9 +156,7 @@ func _wire_props_and_seat() -> void:
 ## The clock, a round result, a blast and a death.
 func _wire_clock_and_events() -> void:
 	var at := Vector3(12.5, 1.25, -30.75)
-	var clock := BfhEvents.read_clock(GSNetReader.new(
-		BfhEvents.write_clock(3, 42.5, 27, 4, true, 5, 2)
-	))
+	var clock := _carry(BfhEvents.Kind.CLOCK, [3, 42.5, 27, 4, true, 5, 2])
 	_check(bool(clock["ok"]) and int(clock["round"]) == 3, "the clock round-trips")
 	_check(
 		absf(float(clock["elapsed"]) - 42.5) < 0.1,
@@ -185,21 +171,19 @@ func _wire_clock_and_events() -> void:
 		"clock: and the rounds each side has won, which is what gs-match scores here"
 	)
 
-	var round_over := BfhEvents.read_round(GSNetReader.new(
-		BfhEvents.write_round(2, false, BfhGame.TEAM_RUNNERS)
-	))
+	var round_over := _carry(BfhEvents.Kind.ROUND, [2, false, BfhGame.TEAM_RUNNERS])
 	_check(
 		bool(round_over["ok"]) and int(round_over["winner"]) == BfhGame.TEAM_RUNNERS,
 		"a round result round-trips"
 	)
 
-	var blast := BfhEvents.read_blast(GSNetReader.new(BfhEvents.write_blast(at, 6.5)))
+	var blast := _carry(BfhEvents.Kind.BLAST, [at, 6.5])
 	_check(
 		bool(blast["ok"]) and absf(float(blast["radius"]) - 6.5) < 0.05,
 		"a blast round-trips"
 	)
 
-	var death := BfhEvents.read_death(GSNetReader.new(BfhEvents.write_death(SESSION, 9)))
+	var death := _carry(BfhEvents.Kind.DEATH, [SESSION, 9])
 	_check(
 		bool(death["ok"]) and int(death["by"]) == 9, "a death round-trips, with who did it"
 	)
@@ -212,19 +196,13 @@ func _wire_truncated_and_asks() -> void:
 	# [b]A truncated packet must NOT decode as a valid message about nothing.[/b] gs-net
 	# shipped with reader exhaustion that was not sticky, so a decoder that skipped the
 	# check got a believable value for the field after the overrun.
-	var short := BfhEvents.read_join(GSNetReader.new(
-		BfhEvents.write_join(SESSION, 31, "Ada", 1).slice(0, 2)
-	))
+	var short := _carry(BfhEvents.Kind.JOIN, [SESSION, 31, "Ada", 1, ""], 2)
 	_check(not bool(short["ok"]), "a truncated join is reported as exhausted, not as zeros")
 
-	var short_clock := BfhEvents.read_clock(GSNetReader.new(
-		BfhEvents.write_clock(3, 42.5, 27, 4, true, 5, 2).slice(0, 2)
-	))
+	var short_clock := _carry(BfhEvents.Kind.CLOCK, [3, 42.5, 27, 4, true, 5, 2], 2)
 	_check(not bool(short_clock["ok"]), "and so is a truncated clock")
 
-	var sound := BfhEvents.read_sound(GSNetReader.new(
-		BfhEvents.write_sound(BfhSounds.world_index(BfhSounds.RUNNER_DOWN), at)
-	))
+	var sound := _carry(BfhEvents.Kind.SOUND, [BfhSounds.world_index(BfhSounds.RUNNER_DOWN), at])
 	_check(
 		bool(sound["ok"]) and BfhSounds.world_id(int(sound["index"])) == BfhSounds.RUNNER_DOWN
 		and (sound["position"] as Vector3).distance_to(at) < 0.01,
@@ -236,17 +214,13 @@ func _wire_truncated_and_asks() -> void:
 		"an index this build does not know is silence, and the engine is never sent"
 	)
 
-	var watch := BfhEvents.read_watch(GSNetReader.new(
-		BfhEvents.write_watch(BfhSpectate.ASK_VIEW)
-	))
+	var watch := _carry(100 + BfhEvents.Ask.WATCH, [BfhSpectate.ASK_VIEW])
 	_check(
 		bool(watch["ok"]) and int(watch["ask"]) == BfhSpectate.ASK_VIEW,
 		"a spectator's click round-trips, and it is only the ask — never who to watch"
 	)
 
-	var roam_ask := BfhEvents.read_watch(GSNetReader.new(
-		BfhEvents.write_watch(BfhSpectate.ASK_ROAM)
-	))
+	var roam_ask := _carry(100 + BfhEvents.Ask.WATCH, [BfhSpectate.ASK_ROAM])
 	_check(
 		bool(roam_ask["ok"]) and int(roam_ask["ask"]) == BfhSpectate.ASK_ROAM,
 		"and so does the free-camera ask, the fourth value of the same two bits"

@@ -46,27 +46,10 @@ func attach(p_game: Object, p_net: GSNetManager) -> GSResult:
 	# Both ends: a world still running its own `_physics_process` would move every player twice.
 	game.external_tick = true
 
-	# Server toys leave the registry before their nodes go; a client's mirrors stay registered.
-	if net.is_server:
-		game.toys_clearing.connect(_release_toys)
-		game.toys_built.connect(_register_toys)
-		if game.toys != null:
-			_register_toys()
-	else:
-		game.toys_clearing.connect(_unpair_toys)
-		game.toys_built.connect(_pair_pending_toys)
-
-	if net.is_server:
-		game.player_added.connect(_on_player_added)
-		game.player_removed.connect(_on_player_removed)
-		game.props.spawned.connect(_on_prop_spawned)
-		game.props.removed.connect(_on_prop_removed)
-		game.vehicles.spawned.connect(_on_vehicle_spawned)
-		game.vehicles.removed.connect(_on_vehicle_removed)
-		if _wire != null:
+	if _wire != null:
+		_wire.connect_roster(self)
+		if net.is_server:
 			_wire.connect_world(self)
-		game.bowl_changed.connect(_on_bowl_changed)
-		game.earned.connect(_on_earned)
 
 	return GSResult.success(true)
 
@@ -94,7 +77,7 @@ func adopt_watch(player_id: StringName, mode: int, target_session: int) -> void:
 
 ## A spectator's click, sent to the server. See `BfhSpectate.ASK_*`.
 func ask_watch(ask: int) -> void:
-	_ask(BfhEvents.Ask.WATCH, BfhEvents.write_watch(ask))
+	_wire.ask_watch(self, ask)
 
 # --- Server: the tick
 
@@ -123,7 +106,7 @@ func receive_input(peer_id: int, payload: PackedByteArray) -> GSResult:
 
 ## One routed line to one peer. What [GSGameServices] sends through, via the link.
 func send_chat(peer_id: int, wire: Dictionary) -> void:
-	_tell(peer_id, BfhEvents.Kind.CHAT, BfhEvents.write_chat(wire))
+	_wire.send_chat(self, peer_id, wire)
 
 ## A voice frame off [method BfhNetLink.send_voice], in whichever direction.
 func receive_voice(peer_id: int, payload: PackedByteArray) -> GSResult:
@@ -152,73 +135,13 @@ func receive_voice(peer_id: int, payload: PackedByteArray) -> GSResult:
 	voice_arrived.emit(payload)
 	return GSResult.success(null)
 
-# --- Server: what a joining peer is told
+# --- What the message table is handed; the native link dispatches both (buses_port/net/events.rs)
 
-func _on_request(message: GSNetMessage) -> void:
-	var ask := message as BfhRequest
+func _on_event(_message: GSNetMessage) -> void:
+	pass
 
-	if ask == null or net == null or not net.is_server:
-		return
-
-	# [b]From the message, which gs-net stamped from the TRANSPORT.[/b] A peer id inside
-	# a body is a claim; `sender_peer_id` is what the socket said, which is the only
-	# version of it a server may act on.
-	var peer_id := ask.sender_peer_id
-
-	match ask.kind:
-		BfhEvents.Ask.READY:
-			_admit(peer_id)
-		BfhEvents.Ask.WATCH:
-			_answer_watch(peer_id, BfhEvents.read_watch(ask.reader()))
-		BfhEvents.Ask.FLASHLIGHT:
-			var session_id := player_for_peer(peer_id)
-
-			if session_id != 0:
-				var _switched := game.toggle_flashlight(player_key(session_id))
-		BfhEvents.Ask.SAY:
-			var said := BfhEvents.read_say(ask.reader())
-
-			if bool(said["ok"]):
-				# Emitted rather than acted on: everything about what a line means is
-				# [GSChatRouter]'s, and the router is the module's.
-				say_requested.emit(
-					peer_id, StringName(str(said["channel"])), str(said["text"])
-				)
-
-## A spectator's click, answered by the world's own rules. A refusal goes back to the one
-## person who asked, as a notice: "a living player is playing, not watching" is theirs to
-## read and nobody else's.
-func _answer_watch(peer_id: int, asked: Dictionary) -> void:
-	if not bool(asked["ok"]) or game == null or game.spectate == null:
-		return
-
-	var session_id := player_for_peer(peer_id)
-
-	if session_id == 0:
-		return
-
-	var answered: GSResult = game.spectate.request(player_key(session_id), int(asked["ask"]))
-
-	if not answered.ok:
-		notice(peer_id, answered.error.message)
-
-## Tells everybody who somebody is now: a profile that arrived after they were seated, a wardrobe
-## change, an operator's rename. Server only.
-func refresh_player(session_id: int, display_name: String, avatar: GSAvatar) -> bool:
-	if net == null or not net.is_server or game == null:
-		return false
-
-	var player: BfhPlayer = game.players.get(player_key(session_id))
-
-	if player == null or not _behaviours.has(session_id):
-		return false
-
-	if display_name != "":
-		player.display_name = display_name
-
-	player.avatar = avatar
-	_broadcast(BfhEvents.Kind.JOIN, _join_body(session_id))
-	return true
+func _on_request(_message: GSNetMessage) -> void:
+	pass
 
 # --- Reporting
 

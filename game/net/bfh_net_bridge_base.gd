@@ -10,10 +10,8 @@ const BfhSeatWire := preload("bfh_seat_wire.gd")
 const BfhPropNet := preload("bfh_prop_net.gd")
 const BfhRequest := preload("bfh_request.gd")
 
-const BfhContent := preload("../bfh_content.gd")
 const BfhGame := preload("../bfh_game.gd")
 const BfhPlayer := preload("../bfh_player.gd")
-const BfhSounds := preload("../bfh_sounds.gd")
 
 ## Joins a [BfhGame] to a [GSNetManager]. The netcode seam, and the only file in this project that
 ## names both.
@@ -67,6 +65,10 @@ var _event_type: Script = BfhEvent
 var _request_type: Script = BfhRequest
 var CHAT_KINDS: Variant = GSChatMessage.KIND_NAMES
 var Death: Script = GSPlayerDeath
+## What the native roster builds entities from.
+const _identity_type := GSNetIdentity
+const _avatar_type := GSAvatar
+const _toy_type := GSGameToyNet
 
 ## Which session this process is. Zero on a server.
 var local_player_id: int = 0
@@ -104,6 +106,13 @@ var profile_link: GSNetProfileLink = null
 ## Server: peers whose READY came before their seat ([method add_player]).
 var _ready_unseated: Dictionary = {}
 
+## The toys' behaviours in toy order, the TOYS bytes a joiner is sent, the map a client's mirrors are for and what
+## holds them.
+var _toy_nets: Array = []
+var _toys_body: PackedByteArray = PackedByteArray()
+var _toys_map: StringName = &""
+var _toy_holder: Node3D = null
+
 var _tick: int = 0
 var _game_ticked_for: int = -1
 var _client_ticked_for: int = -1
@@ -131,96 +140,26 @@ func player_for_peer(peer_id: int) -> int:
 	return int(_player_of_peer.get(peer_id, 0))
 
 func net_id_of_node(node: Node) -> int:
-	if node == null:
-		return 0
+	return _wire.net_id_of(self, node)
 
-	for net_id in _bodies:
-		var behaviour: BfhPropNet = _bodies[net_id]
-		if behaviour != null and behaviour.prop == node:
-			return int(net_id)
-
-	return 0
-
-## The node drawn for a replicated body, or null. The inverse of [method net_id_of_node],
-## and what a client turns `BfhPlayerNet.net_bus` back into a bus with.
+## The node drawn for a replicated body, or null. The inverse of [method net_id_of_node].
 func body_of_net_id(net_id: int) -> Node3D:
-	var behaviour: BfhPropNet = _bodies.get(net_id)
-
-	if behaviour == null or behaviour.prop == null or not is_instance_valid(behaviour.prop):
-		return null
-
-	return behaviour.prop as Node3D
-
-## The CLOCK as the server has it now. One place, because three send it.
-func _clock_bytes() -> PackedByteArray:
-	return BfhEvents.write_clock(
-		game.round_number,
-		game.round_elapsed,
-		game.crates_left(),
-		game.alive_runners(),
-		game.sides_are_playable(),
-		game.rounds_won(BfhGame.TEAM_DRIVERS),
-		game.rounds_won(BfhGame.TEAM_RUNNERS)
-	)
-
-## Which catalogue entry a replicated body came from.
-func _kind_of(behaviour: BfhPropNet) -> StringName:
-	if behaviour is BfhBusNet:
-		var bus: GSVehicleInstance = (behaviour as BfhBusNet).vehicle
-		return bus.def.id if bus != null and bus.def != null else BfhContent.BUS
-
-	var prop := game.props.prop_for_node(behaviour.prop) if game.props != null else null
-	return prop.def.id if prop != null and prop.def != null else BfhContent.CRATE
-
-## To every peer that has said it is ready, and to nobody else.
-func _broadcast(kind: int, body: PackedByteArray) -> void:
-	if net == null or not net.is_server or body.is_empty():
-		return
-
-	for peer_id in _ready_peers.keys():
-		_tell(int(peer_id), kind, body)
-
-## One peer, and never zero.
-func _tell(peer_id: int, kind: int, body: PackedByteArray) -> void:
-	if peer_id <= 0 or net == null or body.is_empty():
-		return
-
-	net.send(BfhEvent.new(kind, body), peer_id)
+	return _wire.body_of(self, net_id) as Node3D
 
 # --- Client: what it does with all that
 
 func ask_ready() -> void:
-	_ask(BfhEvents.Ask.READY, PackedByteArray([0]))
+	_wire.ask(self, BfhEvents.Ask.READY)
 
 ## Switch the flashlight. The server owns on/off and answers in the player's replicated state.
 func ask_flashlight() -> void:
-	_ask(BfhEvents.Ask.FLASHLIGHT, PackedByteArray([0]))
+	_wire.ask(self, BfhEvents.Ask.FLASHLIGHT)
 
 ## Says something. The server decides what it means and who hears it.
 func ask_say(channel_id: StringName, text: String) -> void:
-	if text.strip_edges() == "":
-		return
-
-	_ask(BfhEvents.Ask.SAY, BfhEvents.write_say(channel_id, text))
+	_wire.ask_say(self, channel_id, text)
 
 ## Sends one encoded voice packet to the server. Client side.
 func send_voice(payload: PackedByteArray) -> void:
 	if link != null and net != null and not net.is_server:
 		link.send_voice(1, payload)
-
-func _ask(kind: int, body: PackedByteArray) -> void:
-	if net == null or net.is_server:
-		return
-
-	net.send(BfhRequest.new(kind, body), 1)
-
-## Who owns a mirrored player on this client: this client, if it is this client's own player, and
-## the server's 0 otherwise.
-func _mirror_owner(session_id: int) -> int:
-	if net == null or net.local_peer_id <= 0:
-		return 0
-
-	if local_player_id != 0 and session_id == local_player_id:
-		return net.local_peer_id
-
-	return 0

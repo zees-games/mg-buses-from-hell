@@ -110,9 +110,9 @@ func _test_bus() -> void:
 	_check(runner.death != null and runner.death.reaction == GSPlayerDeathReactions.POWER_LAUNCH
 		and runner.death.direction.z > 0.5, "and throws the body, away from the grille",
 		str(runner.death.describe()) if runner.death != null else "none")
-	var carried := BfhEvents.read_death(GSNetReader.new(BfhEvents.write_death(2, 1, runner.death)))
+	var carried: Dictionary = _carried(BfhEvents.Kind.DEATH, [2, 1, runner.death])
 	_check(bool(carried["ok"]) and carried.has("death") and (carried["death"] as GSPlayerDeath).reaction == runner.death.reaction
-		and not BfhEvents.read_death(GSNetReader.new(BfhEvents.write_death(2, 1))).has("death"),
+		and not _carried(BfhEvents.Kind.DEATH, [2, 1]).has("death"),
 		"DEATH carries the fall, and one without it still reads")
 	var client := BfhClient.new()
 	client.game = game
@@ -680,3 +680,8 @@ func _drive_straight(game: BfhGame, driver: BfhPlayer, runner: BfhPlayer, bot: b
 	r.seconds = float(took) * TICK
 	driver.is_bot = false
 	return r
+
+
+## A message written and read back by the native table.
+func _carried(kind: int, fields: Array) -> Dictionary:
+	return BfhSeatWire.net.unpack(kind, BfhSeatWire.net.pack(kind, fields), GSPlayerDeath)
