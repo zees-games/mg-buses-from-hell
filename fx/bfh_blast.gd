@@ -6,6 +6,7 @@ extends Node3D
 ## How far the blast reached, in metres. Set by [method configure]; one metre until then,
 ## rather than the barrel's shipped reach, so a blast nobody sized is visibly wrong.
 var radius: float = 1.0
+var _native: RefCounted = GSNativeHooks.make(&"GSSimBusesDraw", "the blast is still")
 
 ## Seconds since it went off.
 var age: float = 0.0
@@ -38,6 +39,8 @@ var _built: bool = false
 
 
 func _ready() -> void:
+	if _native != null:
+		_native.attach_blast(self)
 	_build()
 	_apply()
 
@@ -48,10 +51,6 @@ func configure(reach: float) -> void:
 	age = 0.0
 	_build()
 	_apply()
-
-
-func _process(delta: float) -> void:
-	advance(delta)
 
 
 ## Moves it on by [param delta] seconds. Public so a check can step it to a moment.
@@ -95,57 +94,8 @@ func _build() -> void:
 
 
 func _apply() -> void:
-	if not _built:
-		return
-
-	var r := radius
-	var t := age
-
-	# The core: a hot flash that is gone in a quarter of a second.
-	_core.scale = Vector3.ONE * r * 0.22 * (0.6 + 0.4 * _ease_out(clampf(t / 0.08, 0.0, 1.0)))
-	_core.position = Vector3(0.0, r * 0.12, 0.0)
-	_fade(_core, 0.95 * (1.0 - clampf(t / 0.25, 0.0, 1.0)))
-
-	# The fireball: swells fast, darkens toward red, burns out.
-	var swell := clampf(t / FIREBALL_SEC, 0.0, 1.0)
-	var ball := r * FIREBALL_FRACTION * (0.35 + 0.65 * _ease_out(swell))
-	_fireball.scale = Vector3.ONE * ball
-	_fireball.position = Vector3(0.0, ball * 0.45, 0.0)
-	var burn := clampf((t - 0.1) / 0.5, 0.0, 1.0)
-	_tint(_fireball, Color(1.0, 0.42, 0.08).lerp(Color(0.55, 0.12, 0.05), burn))
-	_fade(_fireball, 0.85 * (1.0 - clampf((t - FIREBALL_SEC) / 0.45, 0.0, 1.0)))
-
-	# The ring and the area: out to the reach on the sand, and they stay at the reach while
-	# they fade, so the picture a runner is left with is the edge of the blast.
-	var out := maxf(r * _ease_out(clampf(t / RING_SEC, 0.0, 1.0)), 0.01)
-	var fade_out := 1.0 - clampf((t - RING_SEC) / 0.9, 0.0, 1.0)
-	_ring.scale = Vector3(out, 0.6, out)
-	_ring.position = Vector3(0.0, -GROUND_BELOW + 0.06, 0.0)
-	_fade(_ring, 0.95 * fade_out)
-	_area.scale = Vector3(out, 1.0, out)
-	_area.position = Vector3(0.0, -GROUND_BELOW + 0.03, 0.0)
-	_fade(_area, 0.28 * fade_out)
-
-	_light.omni_range = r * 1.6
-	_light.light_energy = 2.0 * maxf(0.0, 1.0 - t / 0.4)
-	_light.position = Vector3(0.0, 1.0, 0.0)
-
-	# Smoke: after the fireball, rising and spreading — the part still there a second on.
-	for i in range(_puffs.size()):
-		var puff := _puffs[i]
-		var angle := TAU * float(i) / float(_puffs.size())
-		var grow := clampf((t - 0.15) / 1.1, 0.0, 1.0)
-		var spread := r * (0.12 + 0.28 * grow)
-		puff.position = Vector3(
-			cos(angle) * spread, r * (0.25 + 0.4 * grow) + 0.2 * float(i % 3), sin(angle) * spread
-		)
-		puff.scale = Vector3.ONE * r * (0.1 + 0.14 * grow)
-		var rise := clampf((t - 0.15) / 0.25, 0.0, 1.0)
-		_fade(puff, 0.7 * rise * (1.0 - clampf((t - 0.6) / (LIFETIME - 0.6), 0.0, 1.0)))
-
-
-static func _ease_out(x: float) -> float:
-	return 1.0 - pow(1.0 - x, 3.0)
+	if _native != null:
+		_native.apply_blast(self)
 
 
 static func _sphere(r: float) -> SphereMesh:

@@ -40,6 +40,7 @@ var _hud_was_visible: bool = true
 func _build_killcam() -> void:
 	killcam = BfhKillcam.new()
 	killcam.name = "RoundKillcam"
+	killcam._client = self
 	killcam.players_fn = func() -> Dictionary: return game.players if game != null else {}
 	killcam.player_for_fn = func(key: StringName) -> Variant: return game.players.get(key) if game != null else null
 	killcam.driver_fn = func(p: BfhPlayer) -> bool: return game.team_of(p.player_id) == BfhGame.TEAM_DRIVERS

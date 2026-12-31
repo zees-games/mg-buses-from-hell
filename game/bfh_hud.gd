@@ -12,6 +12,8 @@ const BfhBindings := preload("bfh_bindings.gd")
 # the decisions are.
 
 var game: BfhGame = null
+var _native: RefCounted = GSNativeHooks.make(&"GSSimBusesDraw", "the HUD is still")
+var _cover_key := -1
 var player: BfhPlayer = null
 
 ## The clock with the status line under it: gs-ui's [GSScoreStrip], clock alone (this
@@ -61,6 +63,8 @@ func bind(p_game: BfhGame, p_player: BfhPlayer) -> void:
 
 
 func _build() -> void:
+	if _native != null:
+		_native.attach_hud(self)
 	_build_screen()
 
 	# First, so every label added below draws over it. See [member blind_overlay].
@@ -115,26 +119,6 @@ func _build() -> void:
 ## Where the top-right label sits on screen now: a suite checks it stays clear of the touch Menu button.
 func corner_label_rect() -> Rect2:
 	return _cover_line.get_global_rect() if _cover_line != null else Rect2()
-
-
-func _process(delta: float) -> void:
-	present_blind(delta)
-
-	if game == null or game.config == null:
-		return
-
-	var left := maxf(game.config.round_seconds - game.round_elapsed, 0.0)
-	# Red for the last ten seconds: the runners are nearly through it.
-	strip.show_clock(GSScoreStrip.clock_text(left), left <= LOW_CLOCK_SEC, _status_line())
-
-	if player != null and player.health != null:
-		# Red at a quarter (GSVitals.low_fraction), which is one bus bump from gone.
-		vitals.show_vitals(player.health.health, player.health.max_health)
-
-	var crates := game.crates_left()
-	var alive := game.alive_runners()
-	if changed(COVER_LINE, crates * 100000 + alive):
-		_cover_line.text = "%d cover   %d alive" % [crates, alive]
 
 
 ## Fades [member blind_overlay] (GSGameHud), then stretches it over the whole viewport

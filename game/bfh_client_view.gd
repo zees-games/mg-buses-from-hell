@@ -99,69 +99,6 @@ static func _make_client_frame() -> Object:
 		frame.setup([GSFpsCommand, GSSpectatorFreeCam, GSCameraProbe])
 	return frame
 
-## The sampled command, on a connected client, once per tick the clock says has passed.
-func _physics_process(delta: float) -> void:
-	if _client_frame != null:
-		_client_frame.input_buses(self, delta, BfhNetCommand.BUTTON_SWING)
-
-func _process(delta: float) -> void:
-	_sync_touch()
-	third_person = game.view_rules.resolve(third_person)
-	var _shown := present_frame(net, game, player, delta, -1.0, third_person)
-	if killcam != null:
-		killcam.frame()
-
-	# Before the early return, so an effect is retired on time even before there is a
-	# camera; culled from where the camera was last frame, which is one frame's error.
-	if fx != null:
-		if camera != null:
-			fx.present(delta, camera.global_position, -camera.global_basis.z)
-		else:
-			fx.present(delta, Vector3.ZERO)
-
-	if camera == null or player == null:
-		return
-
-	_present_viewmodel()
-
-	# Somebody else's eyes, while this player is out. After the frame's interpolation, so
-	# the camera is where this frame draws whoever it is on.
-	if is_roaming():
-		_drive_free_camera()
-		_spectating = true
-		if audio != null:
-			audio.present(delta, camera.global_position)
-		return
-
-	_roam_seeded = false
-
-	if present_spectator_camera(game, player, camera):
-		_spectating = true
-		if audio != null:
-			audio.present(delta, camera.global_position)
-		return
-
-	if _spectating:
-		# Back into their own head: the view the seat or the sand gives them, which the lines below then
-		# move every frame. Without it the camera keeps the last spectator transform's LOCAL offset and a
-		# new round starts with the view floating wherever the last target was.
-		_spectating = false
-		camera.transform = Transform3D(Basis.IDENTITY, Vector3(
-			0.0, BfhPlayer.EYE_HEIGHT + (0.9 if player.riding else 0.0), 0.0
-		))
-
-	# Turned and placed by gs-sim every FRAME, between the last two ticks: a camera left on the player's node, which only
-	# moves on a tick, advances in steps. A rider is carried by the bus's own node.
-	if _eyes == null:
-		_eyes = GSNativeHooks.make(&"GSSimEyeRig", "the camera does not follow the player")
-	if _eyes != null:
-		var _speed: float = _eyes.place(player, camera, BfhPlayer.EYE_HEIGHT, Vector2.ZERO, not player.riding)
-
-	_place_third_person(delta)
-
-	if audio != null:
-		audio.present(delta, camera.global_position)
-
 func _present_viewmodel() -> void:
 	if viewmodel == null:
 		return

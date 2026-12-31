@@ -15,11 +15,6 @@ var _eye_light: RefCounted = GSNativeHooks.make(&"GSSimEyeLight", "the flashligh
 var _beams: RefCounted = ClassDB.instantiate(&"GSSimPlayerBeams")
 
 
-func _process(delta: float) -> void:
-	super(delta)
-	_present_flashlights()
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if InputMap.has_action(BfhBindings.FLASHLIGHT) and event.is_action_pressed(BfhBindings.FLASHLIGHT) \
 			and not _covered() and player != null and _can_switch_light():

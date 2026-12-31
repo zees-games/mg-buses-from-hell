@@ -10,6 +10,8 @@ var _sim_host: BfhSimHost = null
 
 
 func _ready() -> void:
+	if _draw != null and _client_frame != null:
+		_draw.attach_client(self, _client_frame)
 	var host := BfhSimHost.new()
 	if await host.run_client(self, host.server_args(GSGameSimHost.wanted_bots(offline_bots), config_file)):
 		return

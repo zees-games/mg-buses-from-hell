@@ -23,6 +23,8 @@ const SKIN := Color(0.87, 0.67, 0.52)
 const SLEEVE := Color(0.24, 0.26, 0.3)
 
 var hammer: BfhHammer = null
+var _native: RefCounted = GSNativeHooks.make(&"GSSimBusesDraw", "the hammer does not move")
+var _swing_ticker: Node = null
 
 ## Swings started, for the suite.
 var swings: int = 0
@@ -47,7 +49,8 @@ func _init() -> void:
 	head.position = Vector3(0.0, 0.0, -FOREARM)
 	head.rotation_degrees = HAMMER_TILT
 	visible = false
-	set_process(false)
+	if _native != null:
+		_swing_ticker = _native.attach_hammer(self)
 
 
 ## The hammer, built from primitives under [param parent]: the origin is the grip, the handle runs up
@@ -88,25 +91,12 @@ func swing() -> void:
 		return
 	_t = 0.0
 	swings += 1
-	set_process(true)
+	if _swing_ticker != null:
+		_swing_ticker.set_process(true)
 
 
 func swinging() -> bool:
 	return _t >= 0.0
-
-
-func _process(delta: float) -> void:
-	if _t < 0.0:
-		return
-	_t += delta
-	var k := clampf(_t / SWING_TIME, 0.0, 1.0)
-	# Fast down, slower back.
-	var w := k / 0.35 if k < 0.35 else 1.0 - (k - 0.35) / 0.65
-	_pivot.rotation_degrees = REST.lerp(SWUNG, clampf(w, 0.0, 1.0))
-	if k >= 1.0:
-		_t = -1.0
-		_pivot.rotation_degrees = REST
-		set_process(false)
 
 
 static func _box(parent: Node3D, size: Vector3, at: Vector3, mat: Material, shadows: bool) -> void:

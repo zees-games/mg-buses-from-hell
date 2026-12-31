@@ -34,6 +34,8 @@ var _mirrored: bool = false
 
 
 func _ready() -> void:
+	if _drawn != null:
+		_drawn.attach_wheels(self)
 	_art = get_node_or_null(ART_NODE) as Node3D
 
 	if _art == null:
@@ -92,13 +94,6 @@ func _find_mesh(under: Node, wanted: String) -> MeshInstance3D:
 
 
 var _drawn: RefCounted = GSNativeHooks.make(&"GSSimBusesDraw", "the wheels of a bus stand still")
-
-
-## Drawn per FRAME and not per tick, like every other visual in this family: gs-sim steers and rolls the wheels.
-# native-twin: GSSimBusesDraw.wheels
-func _process(delta: float) -> void:
-	if _drawn != null:
-		_drawn.wheels(self, delta)
 
 
 ## The steering angle the simulation is actually using, in radians.

@@ -15,6 +15,7 @@ signal over(skipped: bool)
 
 ## `func() -> Dictionary`: the players by id, all of them recorded each drawn frame.
 var players_fn: Callable = Callable()
+var _client: Object = null
 
 ## `func(key: StringName) -> BfhPlayer` or null.
 var player_for_fn: Callable = Callable()

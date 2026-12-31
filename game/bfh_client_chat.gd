@@ -29,11 +29,15 @@ var voice: GSVoiceManager = null
 
 var _layer: CanvasLayer = null
 var _talking: bool = false
+var _native: RefCounted = GSNativeHooks.make(&"GSSimBusesDraw", "push to talk is off")
+var _talk_action: StringName = TALK_ACTION
 
 
 ## Builds the box, the client and the microphone over an attached bridge.
 func attach(p_bridge: BfhNetBridge) -> GSResult:
 	bridge = p_bridge
+	if _native != null:
+		_native.attach_chat(self)
 
 	_build_window()
 	_build_chat()
@@ -152,25 +156,6 @@ func _register_talk_action() -> void:
 
 
 ## Push to talk, polled rather than driven by events.
-func _process(_delta: float) -> void:
-	if voice == null or not InputMap.has_action(TALK_ACTION):
-		return
-
-	# Not while typing: V is a letter when the box is open.
-	var wanted := Input.is_action_pressed(TALK_ACTION) and not (window != null and window.is_open())
-
-	if wanted == _talking:
-		return
-
-	_talking = wanted
-	# The first press opens the microphone (gs-voice's update_talk). Nothing here called
-	# start_capture before, so the talk key gated a microphone that was never open and no
-	# player was ever heard.
-	var started := voice.update_talk(wanted)
-	if wanted and not started.ok:
-		GSLog.info(CHANNEL, "no microphone; listening only", {"why": started.error.message})
-
-
 func _on_submitted(text: String, channel: StringName) -> void:
 	if text.strip_edges() == "":
 		return
