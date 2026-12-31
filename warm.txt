@@ -390,7 +390,6 @@ addons/gs_player_char/nodes/gs_humanoid_legs.gd
 addons/gs_player_char/nodes/gs_humanoid_native_clips.gd
 addons/gs_player_char/nodes/gs_humanoid_native_legs.gd
 addons/gs_player_char/nodes/gs_humanoid_own_view.gd
-addons/gs_player_char/nodes/gs_humanoid_pose_record.gd
 addons/gs_player_char/nodes/gs_humanoid_stride.gd
 addons/gs_player_char/nodes/gs_humanoid_turn_limit.gd
 addons/gs_player_char/nodes/gs_player_ragdoll.gd
