@@ -71,7 +71,14 @@ var workshop_index: GSContentIndex = null
 
 var _layout_seed: int = 0
 
+var _side_rules: RefCounted = _who
+var _medium: GSBotProfile = _MEDIUM
+var _native_tick: RefCounted = GSNativeHooks.make(&"GSSimBusesTick", "the bowl cannot tick")
+
+
 func _ready() -> void:
+	if _native_tick != null:
+		_native_tick.attach_world(self)
 	if config == null:
 		config = BfhConfig.new()
 
@@ -569,11 +576,6 @@ func _place_buses() -> void:
 
 # --- The tick
 
-func _physics_process(delta: float) -> void:
-	if not authoritative or match_node == null or external_tick:
-		return
-	simulate(delta)
-
 ## Asked every tick of a world that ticks itself: true while a cover is up (the client's load
 ## gate). Only the bodies are stepped then, so the bot bus, the toys, the impacts and the round
 ## clock do not act on anybody in front of a picture. Unset, never held.
@@ -581,68 +583,29 @@ var hold_clock: Callable = Callable()
 
 ## One simulated tick, counted by this world. What an offline client and the suite use.
 func simulate(delta: float) -> void:
-	_tick += 1
+	if _native_tick != null:
+		_native_tick.simulate(self, delta)
 
-	if hold_clock.is_valid() and bool(hold_clock.call()):
-		_step_bodies_only(delta)
-		return
 
-	_step(delta)
-
-## A tick under a cover: the bodies move and settle, nothing else happens. A body the gate has
-## frozen skips itself (see [method BfhPlayer.before_tick]).
 func _step_bodies_only(delta: float) -> void:
 	_walk_players(delta)
 
 
-## Everybody's movement tick, one native call ([BfhRows]): the roster's rows, or each player's own controller where the
-## rows are not to be had (a client's mirror, `native_walk` off).
-# native-twin: GSSimBusesTick.each
 func _walk_players(delta: float) -> void:
-	if not authoritative or not config.native_walk or delta <= 0.0:
-		_rows.release()
-	elif _rows.ready(players):
-		_rows.tick(_tick, delta)
-		return
-	_rows.each(players, _tick, delta)
+	if _native_tick != null:
+		_native_tick.walk_players(self, delta)
 
-## One simulated tick, numbered by the netcode. What the bridge uses.
+
+## One simulated tick, numbered by the netcode.
 func tick_once(tick: int) -> void:
-	if match_node == null:
-		return
+	if _native_tick != null:
+		_native_tick.tick_once(self, tick)
 
-	_tick = tick
-	_step(delta_for_tick())
 
-## The step both entry points share.
 func _step(delta: float) -> void:
-	round_elapsed += delta
+	if _native_tick != null:
+		_native_tick.step_game(self, delta)
 
-	_advance_flashlights()
-
-	if _who != null and spectate != null and spectate.manager != null:
-		_who.roam(players, spectate.manager._views, GSSpectatorView.Mode.ROAMING)
-
-	_walk_players(delta)
-
-	if authoritative:
-		_advance_toys(delta)
-
-	_drive_buses(delta)
-	_check_bus_impacts(delta)
-
-	# After the impacts, so a runner put down this tick has their death camera begin on
-	# this tick rather than the next.
-	if spectate != null:
-		spectate.tick(_tick)
-
-	# [b]A round with one side empty is not a round, and letting the clock run on one is an infinite
-	# loop with a scoreboard.[/b] The elimination rule ends a round the moment a side has nobody alive,
-	# and a side with nobody *at all* satisfies that on the first tick — so a server holding five.
-	if not sides_are_playable():
-		return
-
-	match_node.tick(_tick)
 
 ## How long a round lasts, from now on: the config AND gs-match's rule.
 func set_round_seconds(seconds: float) -> void:

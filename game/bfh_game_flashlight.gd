@@ -21,23 +21,8 @@ func flashlight_conf() -> GSFlashlightConfig:
 
 ## A new bowl sets everybody's light by its mood (a lit bowl starts dark). Server side.
 func _advance_flashlights() -> void:
-	if not authoritative:
-		return
-
-	var cfg := flashlight_conf()
-	var id := String(bowl_id)
-
-	if id != _flashlight_bowl:
-		_flashlight_bowl = id
-		for p: BfhPlayer in players.values():
-			p.flashlight_ready = false
-
-	if _who == null:
-		return
-
-	for player: BfhPlayer in _who.lacking(players, &"flashlight_ready"):
-		player.flashlight_ready = true
-		player.flashlight = BfhFlashlight.starts_on(cfg, id)
+	if _rows._native != null:
+		_rows._native.flashlights(self)
 
 
 ## A living player in the round switches their light. Refused for somebody who is out, and where the config disallows it. Server side.

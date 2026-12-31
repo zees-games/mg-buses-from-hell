@@ -322,17 +322,8 @@ func _on_hammer_missed(player_id: StringName) -> void:
 
 ## A driver's horn. The swing button, for somebody whose only weapon is the bus.
 func sound_horn(player: BfhPlayer) -> bool:
-	if player == null or not player.riding or player.ridden == null \
-			or not is_instance_valid(player.ridden):
-		return false
+	return _rows._native.horn(self, player) if _rows._native != null else false
 
-	if int(_horn_ready.get(player.player_id, 0)) > _tick:
-		return false
-
-	var interval := config.bot_horn_seconds if player.is_bot else config.horn_seconds
-	_horn_ready[player.player_id] = _tick + int(interval * float(maxi(tick_rate, 1)))
-	noise.emit(BfhSounds.BUS_HORN, player.ridden.global_position)
-	return true
 
 ## Flips a player between walking and driving. Called by the ride, never directly.
 func _set_riding(

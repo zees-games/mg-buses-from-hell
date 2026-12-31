@@ -60,9 +60,5 @@ func _on_toy_sound(id: StringName, at: Vector3, strength: float) -> void:
 ## Everybody against the toys after they moved: a walk into a ball sends it on. Buses and crates
 ## meet them in the solver; a person, whose motor never sees them, through this. Server side.
 func _advance_toys(delta: float) -> void:
-	if toys == null or toys.count() == 0:
-		return
-	if _player_rows != null:
-		var rows: Array[Variant] = _player_rows.call(&"walkers", players, null, -1, true) # perf-lint: allow dynamic_call one a tick
-		var _pushed := toys.push_all(rows[0], rows[1], rows[2], rows[3])
-	toys.advance(delta)
+	if _pilot != null:
+		_pilot.advance_toys(self, delta)

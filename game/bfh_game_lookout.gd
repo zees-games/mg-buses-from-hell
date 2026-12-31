@@ -25,10 +25,8 @@ var _own_chase := false
 ## Reads the settings, the bowl, the props and everybody from this game, drives every bus and calls [method sound_horn].
 # native-twin: GSSimBusPilot.drive_game
 func _drive_buses(delta: float) -> void:
-	if arena != null and _pilot != null:
-		if not _lookout_asked:
-			_setup_lookout()
-		_pilot.drive_game(self, arena._roads if arena._has_roads() else null, GSBotSettings.of(self).profile, _MEDIUM, delta)
+	if _pilot != null:
+		_pilot.drive_buses(self, delta)
 
 
 ## One bot's command for this tick. The hook a game overrides: with an override every bot is asked here, else the library

@@ -81,35 +81,9 @@ func is_loading(player: BfhPlayer) -> bool:
 	return loading_fn.is_valid() and bool(loading_fn.call(player.player_id))
 
 func _bus_hit(player: BfhPlayer, by: StringName, closing: float, offset: Vector3) -> void:
-	# Before the damage, the knock and the sound: a hit that did not happen leaves no trace.
-	if is_loading(player):
-		return
+	if _turns != null:
+		_turns.bus_hit(self, player, by, closing, offset)
 
-	var lethal := closing >= config.bus_lethal_speed
-	var amount := config.runner_health * 2.0 if lethal else closing * config.bus_bump_damage
-
-	var attacker := 0
-	if players.has(by):
-		attacker = (players[by] as BfhPlayer).entity_id
-
-	var damage := GSDamage.make(attacker, player.entity_id, amount, null)
-	damage.point = player.global_position
-	damage.direction = offset.normalized()
-	# What killed them, for how the body falls (`decide_death`): a bus throws it.
-	damage.context = {"why": KILLED_BY_BUS}
-	combat.apply_damage(damage)
-
-	# Whether it put them down, from the health rather than from `lethal`: a runner in an
-	# admin's god mode is hit at a killing speed and is not out, and a sound or a statistic
-	# that said otherwise would be describing a different game from the one on screen.
-	var down := player.health != null and not player.health.alive
-	run_over.emit(player.player_id, by, down)
-	noise.emit(BfhSounds.RUNNER_DOWN if down else BfhSounds.RUNNER_HIT, player.global_position)
-
-	# Knocked away whether or not it killed them, because a bus that passes through
-	# somebody standing still and leaves them standing still is the one thing in this
-	# game that would look broken from every angle.
-	player.controller.state.velocity += offset.normalized() * closing * 0.6
 
 ## Every runner against one bus, each asked of [method _touch].
 # native-twin: GSSimBuses.hit_runners

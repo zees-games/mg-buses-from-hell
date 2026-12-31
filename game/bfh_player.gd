@@ -178,24 +178,11 @@ static func tunables_for(config: BfhConfig) -> GSFpsTunables:
 
 ## What comes before the controller's tick: the command. False when this body does not move itself this tick.
 # hot-script: the game's own key sampling and load gate
+var _tick_native: RefCounted = GSNativeHooks.make(&"GSSimBusesTick", "the player cannot walk")
+
+
 func before_tick(delta: float) -> bool:
-	# The world calls this by name, so a body the load gate froze is skipped here.
-	if is_inside_tree() and not can_process():
-		return false
-
-	if sampler != null:
-		# Settling under the cover runs the body with its input off (falls, lands, no keys).
-		var gate := GSLoadGate.of(self) if is_inside_tree() else null
-		var open := gate == null or gate.is_open()
-		# A roamer's keys fly the camera; they must not also walk the body that fell.
-		controller.apply_command(
-			sampler.sample(delta) if open and not input_off else GSFpsCommand.new()
-		)
-
-	# Sampled above and then dropped: those same keys are what the bus is steered with, and the world
-	# reads the pending command out for that. Not simulating is what stops the controller writing its
-	# own answer into a transform the vehicle owns.
-	return not riding
+	return _tick_native.before_player(self, delta) if _tick_native != null else false
 
 
 ## Whether the after-move comes from the controller's signal; off while [BfhRows] does it for everybody.
