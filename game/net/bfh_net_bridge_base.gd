@@ -62,6 +62,8 @@ signal chat_received(wire: Dictionary)
 signal voice_arrived(payload: PackedByteArray)
 
 var game: BfhGame = null
+var _wire: Object = BfhSeatWire.net
+var _event_type: Script = BfhEvent
 
 ## Which session this process is. Zero on a server.
 var local_player_id: int = 0

@@ -62,6 +62,9 @@ var last_state_tick: int = -1
 ## Both halves of a tick, a peer's command and the step, in gs-sim. The server and the predictor call it directly; the two
 ## methods below are for a script that calls or extends them.
 var _work: RefCounted = BfhSeatWire.player_work
+var _seat_wire: Object = BfhSeatWire.seat
+var _watched: Object = BfhSeatWire.watched
+var _scale: Script = GSFpsNetSync
 
 
 func _register_net_vars() -> void:
