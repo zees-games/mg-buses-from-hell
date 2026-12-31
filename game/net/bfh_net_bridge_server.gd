@@ -3,6 +3,7 @@ extends "bfh_net_bridge_apply.gd"
 ## (gs-sim's buses_port/net/roster.rs).
 
 ## Text for one player: a refusal, a rate limit, a command's reply.
+@warning_ignore("native_method_override")
 func notice(peer_id: int, text: String) -> void:
 	_wire.notice(self, peer_id, text)
 

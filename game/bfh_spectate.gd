@@ -82,6 +82,7 @@ func _players() -> Dictionary:
 
 
 ## Every player, sorted by key so "next" is stable.
+@warning_ignore("native_method_override")
 func _participants() -> PackedStringArray:
 	var out := PackedStringArray()
 	var ids: Array = _players().keys()
@@ -91,15 +92,18 @@ func _participants() -> PackedStringArray:
 	return out
 
 
+@warning_ignore("native_method_override")
 func _is_alive(key: String) -> bool:
 	var player: BfhPlayer = _players().get(StringName(key))
 	return player != null and (player.health == null or player.health.alive)
 
 
+@warning_ignore("native_method_override")
 func _team_of(key: String) -> int:
 	return int((_world.get("sides") as Dictionary).get(StringName(key), 0)) if _world != null else 0
 
 
+@warning_ignore("native_method_override")
 func _pose_of(key: String) -> Transform3D:
 	return pose_of(key)
 
@@ -124,7 +128,8 @@ func pose_of(key: String) -> Transform3D:
 # --- What the world reports
 
 ## Somebody is out. The chain starts: where they fell, then who did it, then somebody.
-func on_death(player_id: StringName, at: Vector3, by: StringName, tick_number: int) -> void:
+@warning_ignore("native_method_override")
+func on_death(player_id: StringName, at: Vector3, by: StringName, tick_number: int = 0) -> void:
 	if manager == null or not authoritative:
 		return
 
@@ -188,6 +193,7 @@ func request(player_id: StringName, ask: int) -> GSResult:
 
 
 ## Who they are looking at: the target, or on a death camera the killer it looks at.
+@warning_ignore("native_method_override")
 func target_of(player_id: StringName) -> StringName:
 	if not is_spectating(player_id):
 		return &""

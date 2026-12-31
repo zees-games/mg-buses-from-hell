@@ -149,18 +149,22 @@ func body_of_net_id(net_id: int) -> Node3D:
 
 # --- Client: what it does with all that
 
+@warning_ignore("native_method_override")
 func ask_ready() -> void:
 	_wire.ask(self, BfhEvents.Ask.READY)
 
 ## Switch the flashlight. The server owns on/off and answers in the player's replicated state.
+@warning_ignore("native_method_override")
 func ask_flashlight() -> void:
 	_wire.ask(self, BfhEvents.Ask.FLASHLIGHT)
 
 ## Says something. The server decides what it means and who hears it.
+@warning_ignore("native_method_override")
 func ask_say(channel_id: StringName, text: String) -> void:
 	_wire.ask_say(self, channel_id, text)
 
 ## Sends one encoded voice packet to the server. Client side.
+@warning_ignore("native_method_override")
 func send_voice(payload: PackedByteArray) -> void:
 	if link != null and net != null and not net.is_server:
 		link.send_voice(1, payload)

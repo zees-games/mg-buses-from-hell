@@ -24,6 +24,7 @@ func _init(p_kind: int = 0, p_body: PackedByteArray = PackedByteArray()) -> void
 	body = p_body
 
 
+@warning_ignore("native_method_override")
 func _type_name() -> StringName:
 	return NAME
 

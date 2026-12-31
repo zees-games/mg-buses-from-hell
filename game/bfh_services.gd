@@ -130,6 +130,7 @@ func _team_of(peer_id: int) -> int:
 	return (game as BfhGame).team_of(player.player_id) if player != null else 0
 
 
+@warning_ignore("native_method_override")
 func _position_of(peer_id: int) -> Vector3:
 	var player := _player_of(peer_id)
 

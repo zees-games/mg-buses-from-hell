@@ -35,6 +35,7 @@ func _wire_chat() -> void:
 	# a rate limit announced to the server.
 	services.connect("command_entered", _on_chat_command)
 
+@warning_ignore("native_method_override")
 func _on_say_requested(peer_id: int, channel_id: StringName, text: String) -> void:
 	var said: GSResult = services.call("say", peer_id, channel_id, text)
 

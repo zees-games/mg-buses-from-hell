@@ -98,6 +98,7 @@ func client_tick(tick: int, command: GSFpsCommand) -> void:
 
 # --- Receiving
 
+@warning_ignore("native_method_override")
 func receive_input(peer_id: int, payload: PackedByteArray) -> GSResult:
 	if BfhSeatWire.net == null:
 		return GSResult.fail(GSError.CODE_FORBIDDEN, "No native match code.")
@@ -105,19 +106,23 @@ func receive_input(peer_id: int, payload: PackedByteArray) -> GSResult:
 	return BfhSeatWire.net.receive_input(net, _player_of_peer, peer_id, payload, ACK_BYTES)
 
 ## One routed line to one peer. What [GSGameServices] sends through, via the link.
+@warning_ignore("native_method_override")
 func send_chat(peer_id: int, wire: Dictionary) -> void:
 	_wire.send_chat(self, peer_id, wire)
 
 ## A voice frame off [method BfhNetLink.send_voice], in whichever direction.
+@warning_ignore("native_method_override")
 func receive_voice(peer_id: int, payload: PackedByteArray) -> GSResult:
 	return _wire.receive_voice(self, peer_id, payload)
 
 # --- What the message table is handed; the native link dispatches both (buses_port/net/events.rs)
 
-func _on_event(_message: GSNetMessage) -> void:
+@warning_ignore("native_method_override")
+func _on_event(_message: Object) -> void:
 	pass
 
-func _on_request(_message: GSNetMessage) -> void:
+@warning_ignore("native_method_override")
+func _on_request(_message: Object) -> void:
 	pass
 
 # --- Reporting
