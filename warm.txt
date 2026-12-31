@@ -324,7 +324,6 @@ addons/gs_net/gs_net_manager_ack.gd
 addons/gs_net/gs_net_manager_receive.gd
 addons/gs_net/gs_net_manager_send.gd
 addons/gs_net/gs_net_manager_state.gd
-addons/gs_net/gs_net_manager_wire.gd
 addons/gs_net/interest/gs_net_interest.gd
 addons/gs_net/interest/gs_net_interest_distance.gd
 addons/gs_net/interest/gs_net_interest_grid.gd
@@ -344,7 +343,6 @@ addons/gs_net/replication/gs_net_registry.gd
 addons/gs_net/replication/gs_net_sim_codec.gd
 addons/gs_net/replication/gs_net_spawner.gd
 addons/gs_net/replication/gs_net_var.gd
-addons/gs_net/snapshot/gs_net_interp_track.gd
 addons/gs_net/snapshot/gs_net_interpolator.gd
 addons/gs_net/snapshot/gs_net_snapshot_batch.gd
 addons/gs_net/stats/gs_net_stats.gd
