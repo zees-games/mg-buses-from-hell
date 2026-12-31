@@ -110,30 +110,7 @@ func send_chat(peer_id: int, wire: Dictionary) -> void:
 
 ## A voice frame off [method BfhNetLink.send_voice], in whichever direction.
 func receive_voice(peer_id: int, payload: PackedByteArray) -> GSResult:
-	if payload.is_empty():
-		return GSResult.fail(GSError.CODE_INVALID, "An empty voice frame.")
-
-	if net != null and net.is_server:
-		if peer_id <= 0 or player_for_peer(peer_id) == 0:
-			# A peer with nobody in the world. Refused rather than relayed: the router
-			# stamps the speaker from this id, so relaying one that belongs to nobody puts
-			# a voice in the game with no name on it.
-			return GSResult.fail(
-				GSError.CODE_FORBIDDEN, "That peer has nobody in the world."
-			)
-
-		# [b]One path or the other, never both.[/b] [GSGameModule] assigns `voice_relay_fn` to the
-		# services layer's `relay_voice`; a game that ALSO connected `voice_requested` to the same router
-		# would relay every frame twice — which is a doubled talk spurt, a doubled rate limit, and a.
-		if voice_relay_fn.is_valid():
-			voice_relay_fn.call(peer_id, payload)
-		else:
-			voice_requested.emit(peer_id, payload)
-
-		return GSResult.success(null)
-
-	voice_arrived.emit(payload)
-	return GSResult.success(null)
+	return _wire.receive_voice(self, peer_id, payload)
 
 # --- What the message table is handed; the native link dispatches both (buses_port/net/events.rs)
 

@@ -69,6 +69,7 @@ var Death: Script = GSPlayerDeath
 const _identity_type := GSNetIdentity
 const _avatar_type := GSAvatar
 const _toy_type := GSGameToyNet
+const _io_result := GSResult
 
 ## Which session this process is. Zero on a server.
 var local_player_id: int = 0

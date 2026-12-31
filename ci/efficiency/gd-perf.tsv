@@ -238,12 +238,3 @@ game/net/bfh_net_bridge_base.gd::ask_flashlight::alloc	1
 game/net/bfh_net_bridge_base.gd::ask_ready::alloc	1
 game/net/bfh_net_bridge_base.gd::player_key::alloc	1
 game/net/bfh_net_bridge_base.gd::player_key::string_build	1
-game/net/bfh_net_link.gd::_live::alloc	1
-game/net/bfh_net_link.gd::_live::string_build	1
-game/net/bfh_net_link.gd::describe::untyped_array	1
-game/net/bfh_net_link.gd::send_chat::untyped_array	1
-game/net/bfh_net_link.gd::send_event::dynamic_call	1
-game/net/bfh_net_link.gd::send_input::dynamic_call	1
-game/net/bfh_net_link.gd::send_request::dynamic_call	1
-game/net/bfh_net_link.gd::send_snapshot::dynamic_call	1
-game/net/bfh_net_link.gd::send_voice::dynamic_call	1
