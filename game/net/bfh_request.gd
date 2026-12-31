@@ -8,6 +8,7 @@ const NAME := &"bfh.request"
 const KIND_BITS := 4
 const MAX_BODY := 256
 
+const _kind_limit := BfhEvents.Ask.size()
 var kind: int = 0
 var body: PackedByteArray = PackedByteArray()
 
@@ -23,32 +24,10 @@ func _init(p_kind: int = 0, p_body: PackedByteArray = PackedByteArray()) -> void
 func _type_name() -> StringName:
 	return NAME
 
-
-func _write(writer: GSNetWriter) -> void:
-	writer.write_uint(kind, KIND_BITS)
-	writer.write_bytes(body)
-
-
-func _read(reader: GSNetReader) -> void:
-	kind = reader.read_uint(KIND_BITS)
-	body = reader.read_bytes(MAX_BODY)
-
-
-func _validate() -> GSResult:
-	if kind < 0 or kind >= BfhEvents.Ask.size():
-		return GSResult.fail(GSError.CODE_INVALID, "Unknown request kind %d." % kind)
-	return GSResult.success(true)
-
-
 ## Whether every [enum BfhEvents.Ask] fits in [constant KIND_BITS]. What a check reads; the
 ## writer masks, so a kind past the field goes out as a smaller one and nothing errors.
 static func fits() -> bool:
 	return int(BfhEvents.Ask.values().max()) < (1 << KIND_BITS)
-
-
-func reader() -> GSNetReader:
-	return GSNetReader.new(body)
-
 
 func _to_string() -> String:
 	return "BfhRequest(%s, %d bytes)" % [BfhEvents.ask_name(kind), body.size()]
