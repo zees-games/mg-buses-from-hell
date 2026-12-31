@@ -249,26 +249,26 @@ func _test_the_bots() -> void:
 
 	if module != null and bridge != null:
 		var _one := _run_command("bot_quota 1")
-		module.call("_keep_the_seats_full")
+		GSSimBusesTick.new().driver_quota(module)
 		var bots_before := _bot_drivers()
 		var on_foot: GSResult = bridge.call("add_player", 0, 9002, "On foot")
 		var first_runs: bool = on_foot.ok and game.team_of(BfhNetBridge.player_key(9002)) == BfhGame.TEAM_RUNNERS
 		_check(first_runs, "the first person on a server of bots runs, because a bot cannot",
 			"a server with only bots driving and a person in a seat never starts a round")
 		var joined: GSResult = bridge.call("add_player", 0, 9001, "Person")
-		module.call("_keep_the_seats_full")
+		GSSimBusesTick.new().driver_quota(module)
 		var bots_with := _bot_drivers()
 		_check(joined.ok and bots_before == 1 and bots_with == 0
 			and game.drivers().size() == 1 and not game.drivers()[0].is_bot,
 			"a person taking a seat takes it from a bot", "%d -> %d" % [bots_before, bots_with])
 		bridge.call("remove_player", 9001)
 		bridge.call("remove_player", 9002)
-		module.call("_keep_the_seats_full")
+		GSSimBusesTick.new().driver_quota(module)
 		var bots_after := _bot_drivers()
 		_check(bots_after == bots_before, "and the bot comes back when they leave",
 			"%d -> %d" % [bots_with, bots_after])
 		var _all := _run_command("bot_quota %d" % game.config.driver_count)
-		module.call("_keep_the_seats_full")
+		GSSimBusesTick.new().driver_quota(module)
 		var names: Array = []
 		for driver in game.drivers():
 			if driver.is_bot:
@@ -298,7 +298,7 @@ func _test_the_bots() -> void:
 	_run_command("bfh_bots 1")
 
 	if module != null:
-		module.call("_keep_the_seats_full")
+		GSSimBusesTick.new().driver_quota(module)
 
 	_done()
 
