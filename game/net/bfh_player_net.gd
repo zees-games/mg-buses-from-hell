@@ -105,39 +105,3 @@ func _register_net_vars() -> void:
 	# Seven modes fit in three bits. The owner's alone: see [member net_watch].
 	replicate(&"net_watch", GSNetVar.Type.UINT).bits(3).to_owner_only().server_driven()
 	replicate(&"net_watch_target", GSNetVar.Type.VARINT).to_owner_only().server_driven()
-
-
-func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	if _work != null:
-		_work.apply_input(self, input)
-
-
-## On the authority the whole game ticks as one — every player moves, then the buses are driven,
-## then what a bus hit is decided — so the first behaviour through drives the whole world and the
-## rest find it done.
-func _net_simulate(tick: int, delta: float) -> void:
-	if _work != null:
-		_work.simulate(self, tick, delta)
-
-
-## What the simulation left this player as, onto the wire's columns, all in gs-sim. Ping, warps and whatever else only the server
-## decides stay as the snapshot said on a predicting client: its own copy differs (a predicted pad, a replay), and copying it
-## made the prediction disagree with every snapshot, a replay storm.
-func pull() -> void:
-	if player != null:
-		BfhSeatWire.pull(self)
-
-
-## The server's answer, adopted wholesale. On the owner it is the rewind half of reconciliation and the predictor replays
-## every unacknowledged command on top. A predicted entity's node is not moved: the predictor reads the node as what the
-## client is showing. A teleport is a warp the interpolator must forget.
-func _net_state_applied(tick: int) -> void:
-	if player != null:
-		BfhSeatWire.applied(self, tick, net_riding)
-		BfhSeatWire.adopt_seat(self, bridge)
-
-
-## Every frame on a remote player. Without this the interpolator's work sits in a property nothing reads.
-func _net_interpolated(_tick: int) -> void:
-	if player != null:
-		BfhSeatWire.interpolated(self)
