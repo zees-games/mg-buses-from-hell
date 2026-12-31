@@ -124,12 +124,6 @@ func _voice_default_channel() -> int:
 	return GSVoiceRouter.Channel.TEAM
 
 
-## Which side somebody is on, for the team channel and for team voice.
-func _team_of(peer_id: int) -> int:
-	var player := _player_of(peer_id)
-	return (game as BfhGame).team_of(player.player_id) if player != null else 0
-
-
 func _player_of(peer_id: int) -> BfhPlayer:
 	if bridge == null or game == null:
 		return null
