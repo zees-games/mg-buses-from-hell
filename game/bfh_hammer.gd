@@ -35,10 +35,6 @@ func configure(config: BfhConfig) -> void:
 	push = config.hammer_push
 
 
-func advance(delta: float) -> void:
-	cooldown = maxf(cooldown - delta, 0.0)
-
-
 func ready_to_swing() -> bool:
 	return cooldown <= 0.0
 

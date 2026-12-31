@@ -4,7 +4,6 @@ game/bfh_client.gd::_adopt::unported_gdscript	19
 game/bfh_game.gd::asked_start_map::unported_gdscript	2
 game/bfh_game.gd::start::unported_gdscript	12
 game/bfh_game_roster.gd::remove_player::unported_gdscript	21
-game/bfh_player.gd::before_tick::unported_gdscript	9
 game/bfh_player.gd::hear_ticks::unported_gdscript	6
 game/bfh_rows.gd::_seat::unported_gdscript	10
 game/bfh_rows.gd::_take::unported_gdscript	4

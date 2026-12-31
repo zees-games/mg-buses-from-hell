@@ -56,10 +56,6 @@ game/bfh_client_round_end.gd::_reveal_round::alloc	3
 game/bfh_client_round_end.gd::_reveal_round::string_build	1
 game/bfh_client_round_end.gd::_reveal_round::untyped_array	1
 game/bfh_client_view.gd::_look_position::untyped_array	1
-game/bfh_client_view.gd::_other_players::alloc	1
-game/bfh_client_view.gd::_other_players::untyped_array	2
-game/bfh_client_view.gd::_place_third_person::singleton_lookup	1
-game/bfh_client_view.gd::_present_viewmodel::dynamic_call	1
 game/bfh_client_view.gd::describe::untyped_array	1
 game/bfh_client_view.gd::present_spectator_camera::singleton_lookup	1
 game/bfh_client_view.gd::toggle_view::dynamic_call	2
@@ -130,14 +126,8 @@ game/bfh_hud.gd::_watching_cached::dynamic_call	1
 game/bfh_hud.gd::_watching_cached::untyped_var	1
 game/bfh_hud.gd::watching_line::string_build	7
 game/bfh_killcam.gd::<members>::untyped_array	4
-game/bfh_killcam.gd::_apply::alloc	1
-game/bfh_killcam.gd::_apply::dynamic_call	5
-game/bfh_killcam.gd::_apply::singleton_lookup	1
-game/bfh_killcam.gd::_apply::untyped_array	5
 game/bfh_killcam.gd::_on_started::untyped_array	1
 game/bfh_killcam.gd::_player::dynamic_call	1
-game/bfh_killcam.gd::_record::alloc	1
-game/bfh_killcam.gd::_record::dynamic_call	3
 game/bfh_killcam.gd::note_moment::alloc	1
 game/bfh_killcam.gd::note_moment::dynamic_call	1
 game/bfh_killcam.gd::round_ended::alloc	3

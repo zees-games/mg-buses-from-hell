@@ -619,8 +619,8 @@ func _test_hammer_viewmodel() -> void:
 	theirs.player = driver
 	theirs._build_camera()
 
-	mine._present_viewmodel()
-	theirs._present_viewmodel()
+	BfhClient._draw.present_viewmodel(mine)
+	BfhClient._draw.present_viewmodel(theirs)
 	_check(mine.viewmodel != null and mine.viewmodel.visible, "a runner's camera carries a visible hammer")
 	_check(theirs.viewmodel != null and not theirs.viewmodel.visible, "a driver's does not")
 
@@ -633,7 +633,7 @@ func _test_hammer_viewmodel() -> void:
 		"shown only alive, on foot, in their own eyes, with a hammer")
 
 	runner.health.alive = false
-	mine._present_viewmodel()
+	BfhClient._draw.present_viewmodel(mine)
 	_check(not mine.viewmodel.visible, "and hidden when the runner is dead")
 	runner.health.alive = true
 

@@ -41,12 +41,10 @@ func _build_killcam() -> void:
 	killcam = BfhKillcam.new()
 	killcam.name = "RoundKillcam"
 	killcam._client = self
-	killcam.players_fn = func() -> Dictionary: return game.players if game != null else {}
 	killcam.player_for_fn = func(key: StringName) -> Variant: return game.players.get(key) if game != null else null
-	killcam.driver_fn = func(p: BfhPlayer) -> bool: return game.team_of(p.player_id) == BfhGame.TEAM_DRIVERS
 	killcam.seconds_fn = func() -> float: return _killcam_sec if _killcam_sec >= 0.0 else game.config.killcam_seconds
 	killcam.hide_while_playing = [hud, chat.window if chat != null else null, ragdolls]
-	killcam.camera_mode_fn = func() -> int: return _killcam_camera
+	killcam.camera_mode = _killcam_camera
 	killcam.world_mask = 1
 	killcam.over.connect(func(_skipped: bool) -> void: _reveal_round())
 	add_child(killcam)
@@ -74,6 +72,8 @@ func _on_killcam_cvar(cvar_name: String, value: String) -> void:
 		_killcam_sec = maxf(value.to_float(), 0.0)
 	elif cvar_name == "mp_killview_camera" and value.strip_edges().is_valid_float():
 		_killcam_camera = GSKillViewRules.Camera.BEHIND if value.to_float() >= 0.5 else GSKillViewRules.Camera.EYE
+		if killcam != null:
+			killcam.camera_mode = _killcam_camera
 
 
 ## A death is the round's last moment if nothing follows it. A bus puts the runner in its

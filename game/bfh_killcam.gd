@@ -13,15 +13,11 @@ const SKIP_ACTIONS: PackedStringArray = ["gs_fps_jump", "ui_cancel"]
 ## The killcam is over (or never began); the end-of-round flow goes on from here.
 signal over(skipped: bool)
 
-## `func() -> Dictionary`: the players by id, all of them recorded each drawn frame.
-var players_fn: Callable = Callable()
+## The client whose players gs-sim records every drawn frame and poses in the replay.
 var _client: Object = null
 
 ## `func(key: StringName) -> BfhPlayer` or null.
 var player_for_fn: Callable = Callable()
-
-## `func(p: BfhPlayer) -> bool`: whether the player is dressed as a driver.
-var driver_fn: Callable = func(_p: Node) -> bool: return false
 
 ## The killcam's length in seconds; 0 disables.
 var seconds_fn: Callable = func() -> float: return 7.0
@@ -37,7 +33,7 @@ var killcam: GSKillcam = null
 var camera: Camera3D = null
 
 ## Where the camera sits ([enum GSKillViewRules.Camera]): the server's `mp_killview_camera`.
-var camera_mode_fn: Callable = func() -> int: return GSKillViewRules.Camera.EYE
+var camera_mode: int = GSKillViewRules.Camera.EYE
 
 ## Layers the camera boom stops against (the level's).
 var world_mask: int = 1
@@ -49,6 +45,7 @@ var _touched: Dictionary = {}
 var _buses: Dictionary = {}
 var _hidden: Dictionary = {}
 var _replay: Object = GSNativeHooks.make(&"GSSimRoundReplay", "the round's killcam")
+var _draw: Object = GSNativeHooks.make(&"GSSimBusesDraw", "the killcam poses nobody")
 
 
 func _ready() -> void:
@@ -57,7 +54,8 @@ func _ready() -> void:
 	killcam.skip_actions = SKIP_ACTIONS
 	add_child(killcam)
 	killcam.started.connect(_on_started)
-	killcam.frame_drawn.connect(_apply)
+	if _draw != null:
+		killcam.frame_drawn.connect(Callable(_draw, &"apply_replay").bind(self))
 	killcam.finished.connect(_on_finished)
 	camera = Camera3D.new()
 	camera.name = "KillcamCamera"
@@ -66,16 +64,6 @@ func _ready() -> void:
 
 func is_playing() -> bool:
 	return killcam != null and killcam.is_active()
-
-
-## Records this frame, once a frame after every body is presented; while the replay runs it
-## re-applies the replayed frame instead, over what presentation just drew.
-func frame() -> void:
-	if is_playing():
-		if killcam.state == GSKillcam.State.WAITING:
-			_record()
-		return
-	_record()
 
 
 ## A moment worth replaying: [param subject] is whose eyes the replay is behind, [param what]
@@ -121,49 +109,21 @@ func _player(key: StringName) -> Node:
 	return p as Node if p is Node and is_instance_valid(p) else null
 
 
-func _record() -> void:
-	if _replay == null or not players_fn.is_valid():
-		return
-	var _kept := buffer.push_frame(now_fn.call(), _replay.record(players_fn.call(), null, false, 1))
-
-
 func _on_started(_kill: Dictionary) -> void:
 	_previous_camera = get_viewport().get_camera_3d() if is_inside_tree() else null
 	if _previous_camera != null and _previous_camera != camera:
 		camera.fov = _previous_camera.fov
 		camera.cull_mask = _previous_camera.cull_mask
 	_base_fov = camera.fov
-	if _framing != null:
-		_framing.reset()
+	if _framing == null:
+		_framing = GSKillcamFraming.new(camera.get_world_3d() if is_inside_tree() else null, world_mask)
+	_framing.reset()
 	camera.make_current()
 	for n: Variant in hide_while_playing:
 		if n is Object and is_instance_valid(n) and (n as Object).get(&"visible") != null:
 			_hidden[n] = bool((n as Object).get(&"visible"))
 			(n as Object).set(&"visible", false)
 	GSLog.info(CHANNEL, "round killcam", killcam.describe())
-
-
-func _apply(s: Dictionary) -> void:
-	if _replay == null or not players_fn.is_valid():
-		return
-	var kill: Dictionary = killcam.kill()["data"]
-	var behind := int(camera_mode_fn.call()) == GSKillViewRules.Camera.BEHIND
-	if not camera.current:
-		camera.make_current()
-	var seen: Dictionary = _replay.pose(players_fn.call(), s, String(kill.get("subject", "")),
-			String(kill.get("victim", "")), behind, _touched, _buses, _build_body, 1)
-	if seen["eye"] != null:
-		if _framing == null:
-			_framing = GSKillcamFraming.new(camera.get_world_3d() if is_inside_tree() else null, world_mask)
-		_framing.probe.collision_mask = world_mask
-		var v := _framing.place(int(camera_mode_fn.call()), seen["eye"], _base_fov, seen["target"], get_process_delta_time())
-		camera.global_transform = v["transform"]
-		camera.fov = v["fov"]
-
-
-# Builds the figure the way a normal frame would; the replayed pose then goes over it.
-func _build_body(p: Node, _at: Vector3) -> void:
-	var _built: Variant = p.call(&"present_body", false, bool(driver_fn.call(p)))
 
 
 func _on_finished(skipped: bool) -> void:

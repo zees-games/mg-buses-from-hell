@@ -48,7 +48,7 @@ func _ready() -> void:
 		ProjectSettings.get_setting("physics/common/physics_ticks_per_second", 60)
 	)
 	# Before the world is added: a world that ticks itself must not run in front of a picture.
-	game.hold_clock = _covered
+	game.hold_clock = Callable(_draw, &"covered").bind(self) if _draw != null else Callable()
 	add_child(game)
 	_hold_for_bowls()
 	_build_ragdolls()
@@ -365,7 +365,7 @@ func _build_camera() -> void:
 	# one stands between the camera and you.
 	_fade = GSCameraFade.new()
 	_fade.name = "Fade"
-	_fade.bodies_fn = _other_players
+	_fade.bodies_fn = Callable(_draw, &"other_players").bind(self) if _draw != null else Callable()
 	camera.add_child(_fade)
 	third_person = game.view_rules.resolve(third_person)
 

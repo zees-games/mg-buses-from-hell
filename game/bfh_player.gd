@@ -176,15 +176,6 @@ static func tunables_for(config: BfhConfig) -> GSFpsTunables:
 	return t
 
 
-## What comes before the controller's tick: the command. False when this body does not move itself this tick.
-# hot-script: the game's own key sampling and load gate
-var _tick_native: RefCounted = GSNativeHooks.make(&"GSSimBusesTick", "the player cannot walk")
-
-
-func before_tick(delta: float) -> bool:
-	return _tick_native.before_player(self, delta) if _tick_native != null else false
-
-
 ## Whether the after-move comes from the controller's signal; off while [BfhRows] does it for everybody.
 # hot-script: runs when the rows start or stop being used, not per tick
 func hear_ticks(on: bool) -> void:
@@ -239,14 +230,6 @@ func _on_riding_changed() -> void:
 	if not riding:
 		controller.state.mode = GSFpsState.Mode.AIR
 		ridden = null
-
-
-## Where this player is drawn: their bus while they drive one, their body otherwise.
-func drawn_position() -> Vector3:
-	if riding and ridden != null and is_instance_valid(ridden):
-		return ridden.global_position
-
-	return global_position
 
 
 ## The native half of the drawing (gs-sim): the marker and the figure.

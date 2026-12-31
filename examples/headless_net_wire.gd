@@ -720,7 +720,7 @@ func _predicted_a_crate_and_an_early_join(server_player: BfhPlayer, mine: GSNetI
 		"owner %d, predicted %s" % [mine.owner_peer_id, mine.is_predicted()]
 	)
 	var kc := BfhKillcam.new()
-	_check(kc.camera_mode_fn.call() == GSKillViewRules.Camera.EYE, "the killcam camera is the eye until the server says")
+	_check(kc.camera_mode == GSKillViewRules.Camera.EYE, "the killcam camera is the eye until the server says")
 	var framing := GSKillcamFraming.new(null, 1)
 	var eye := Transform3D(Basis.IDENTITY, Vector3(0, 1.6, 0))
 	var placed: Dictionary = framing.place(GSKillViewRules.Camera.BEHIND, eye, 75.0, Vector3(0, 1.2, -20))

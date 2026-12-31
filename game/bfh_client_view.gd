@@ -63,12 +63,8 @@ var third_person: bool = false
 var _probe: GSCameraProbe = null
 var _fade: GSCameraFade = null
 
-## Behind the eye, in the view's axes (right, up, back); further back from over a bus.
+## Behind the eye, in the view's axes (right, up, back). gs-sim's client draws it, further back from over a bus.
 const THIRD_PERSON_OFFSET := Vector3(0.45, 0.35, 2.8)
-const THIRD_PERSON_BUS_OFFSET := Vector3(0.0, 0.8, 8.0)
-## Metres over a seated driver's eye the sweep starts from: above the bus's roof, so the bus
-## they are driving is not what stops it.
-const BUS_PIVOT_RISE := 2.6
 
 var net: GSNetManager = null
 var bridge: BfhNetBridge = null
@@ -87,33 +83,11 @@ var _touch: BfhTouch = null
 ## matches before it does.
 var _watch_id: int = -1
 
-static var _who: RefCounted = GSNativeHooks.make(&"GSSimSides", "the camera fades no other player's body")
-
-
-func _pointer_ours() -> bool:
-	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-
 static func _make_client_frame() -> Object:
 	var frame := GSNativeHooks.make(&"GSSimClientFrame", "the client sends no input and its cameras do not move")
 	if frame != null:
 		frame.setup([GSFpsCommand, GSSpectatorFreeCam, GSCameraProbe])
 	return frame
-
-func _present_viewmodel() -> void:
-	if viewmodel == null:
-		return
-	if viewmodel.hammer != player.hammer:
-		viewmodel.bind(player.hammer)
-	var out := is_roaming() or (game.spectate != null and game.spectate.is_spectating(player.player_id))
-	viewmodel.show_for(BfhViewmodel.wanted(
-		player.hammer, player.health == null or player.health.alive, player.riding, out, third_person))
-
-## Moves the camera from the eye to behind it in third person, swept by gs-core's
-## [GSCameraProbe] so a wall, a bowl's rim or a bus between stops it short; from over the
-## roof when driving, so the bus being driven is not what stops it.
-func _place_third_person(delta: float) -> void:
-	if _client_frame != null:
-		_client_frame.buses_third_person(self, delta, THIRD_PERSON_OFFSET, THIRD_PERSON_BUS_OFFSET, BUS_PIVOT_RISE)
 
 ## The view key: the other view if the server's `mp_forceview` allows it.
 func toggle_view() -> void:
@@ -124,10 +98,6 @@ func toggle_view() -> void:
 			menu.call(&"toast", game.view_rules.refusal())
 		return
 	third_person = wanted
-
-## Everybody else, for the camera fade.
-func _other_players() -> Array:
-	return _who.others(game.players, player) if game != null and _who != null else []
 
 ## Puts [param eye] where a runner who is out is looking. Returns whether it did.
 static func present_spectator_camera(p_game: BfhGame, own: BfhPlayer, eye: Camera3D) -> bool:
@@ -143,23 +113,7 @@ static func present_frame(
 	p_net: GSNetManager, p_game: BfhGame, own: BfhPlayer, delta: float, alpha: float = -1.0,
 	own_seen: bool = false
 ) -> int:
-	var networked := p_net != null and p_net.is_running()
-
-	if networked:
-		p_net.interpolate_frame(alpha)
-
-	# Your own runner is drawn at the clock's render alpha, not the engine's fraction: the clock
-	# stretches and shrinks its ticks while it settles on the server, so a physics frame now and then
-	# runs no tick or two, and drawn at the engine's fraction the eye stood still on one frame and.
-	if own != null and own.controller != null:
-		own.controller.set(&"render_clock", p_net.clock if networked else null)
-
-	if p_game == null or _draw == null:
-		return 0
-
-	# After the interpolation, so a ring is placed where this frame draws its player. Your own runner is drawn when the
-	# camera is behind you ([param own_seen]).
-	return _draw.present(p_game, p_game.players, own, own_seen, BfhGame.TEAM_DRIVERS, delta)
+	return _draw.present_frame(p_net, p_game, own, delta, alpha, own_seen) if _draw != null else 0
 
 
 ## Whether the mouse button is down this frame. Read by [method _physics_process].
@@ -170,50 +124,10 @@ func _active_sampler() -> GSFpsSampler:
 		return player.sampler
 	return _sampler
 
-## The overlay drives whichever sampler is the active one, and rests under a menu, the chat, the console, the load
-## cover or a spectator's view, so a tap meant for those is never a button.
-func _sync_touch() -> void:
-	if _touch == null:
-		return
-	_touch.bind_sampler(_active_sampler())
-	var spectating := player != null and game.spectate != null and game.spectate.is_spectating(player.player_id)
-	_touch.sync(_covered() or spectating or (platform != null and platform.is_input_blocked()))
-
 ## The swing button, from the mouse or the screen.
 func _set_swing(pressed: bool) -> void:
-	_swinging = pressed
-
-	# Offline there is no command to carry the button: the world is right here and
-	# the swing is resolved against it directly. Connected, the flag rides the next
-	# command and the SERVER swings.
-	if _offline and pressed:
-		_swing_locally()
-	elif pressed and viewmodel != null and player != null and not player.riding:
-		# Connected the server resolves the swing; the hand swings on the press.
-		viewmodel.swing()
-
-## Which spectator request an input event is, or -1. A tap or left click is next, right click is
-## back, and the jump key changes between their eyes and behind them.
-static func spectator_ask(event: InputEvent) -> int:
-	# A tap or a left click; the mouse press the engine emulates from a touch is skipped, so one tap steps once.
-	if GSSpectatorHost.is_next_press(event):
-		return BfhSpectate.ASK_NEXT
-
-	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
-		match (event as InputEventMouseButton).button_index:
-			MOUSE_BUTTON_RIGHT:
-				return BfhSpectate.ASK_PREVIOUS
-			MOUSE_BUTTON_MIDDLE:
-				return BfhSpectate.ASK_VIEW
-
-	# The jump key, as bound ([BfhBindings]); Space where nothing put the action on the map.
-	if event is InputEventKey and (event as InputEventKey).pressed \
-			and not (event as InputEventKey).echo \
-			and (event.is_action(&"gs_fps_jump") if InputMap.has_action(&"gs_fps_jump")
-				else (event as InputEventKey).physical_keycode == KEY_SPACE):
-		return BfhSpectate.ASK_VIEW
-
-	return -1
+	if _draw != null:
+		_draw.press_swing(self, pressed)
 
 ## Offline the world answers; connected, the server does, and a refusal comes back as a
 ## notice like every other one.
@@ -262,36 +176,6 @@ func toggle_roam() -> void:
 	elif bridge != null:
 		bridge.ask_watch(BfhSpectate.ASK_ROAM)
 
-## The free camera, once a frame: WASD along the view, Space and Ctrl up and down, Shift fast, Alt
-## slow, the mouse to look. Only the camera moves; the body stays where it fell.
-func _drive_free_camera() -> void:
-	if _client_frame != null:
-		_client_frame.buses_free_camera(self)
-
-func _swing_locally() -> void:
-	if player == null or game == null:
-		return
-
-	# A driver's swing button is the horn. Connected, the button rides the command and the
-	# server sounds it; offline the world is right here.
-	if player.riding:
-		game.sound_horn(player)
-		return
-
-	if player.hammer == null:
-		return
-
-	player.hammer.swing(
-		game,
-		player.eye_position(),
-		player.aim_direction(),
-		game.props,
-		game.prop_damage,
-		game.carry,
-		player.player_id,
-		0xFFFFFFF,
-	)
-
 func describe() -> Dictionary:
 	var out := {
 		"offline": _offline,
@@ -330,8 +214,3 @@ func _look_position(row: Dictionary) -> Variant:
 		if who != player and who.display_name == row["name"]:
 			return who.global_position + Vector3.UP * 1.5
 	return null
-
-
-## True while the load gate covers the screen: no input, no prediction sampling, no round clock.
-func _covered() -> bool:
-	return gate != null and not gate.is_open()

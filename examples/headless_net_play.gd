@@ -595,7 +595,7 @@ func _test_blind_and_beacon() -> void:
 		)
 	_check(
 		theirs != null and theirs.riding and client_bus != null and theirs.ridden == client_bus
-		and theirs.drawn_position().distance_to(client_bus.global_position) < 0.01,
+		and theirs.ridden.global_position.distance_to(client_bus.global_position) < 0.01,
 		"and a beaconed driver is drawn where the client draws their bus",
 		"riding %s, ridden %s, bus %s" % [
 			str(theirs.riding) if theirs != null else "?",
