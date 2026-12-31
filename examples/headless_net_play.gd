@@ -267,7 +267,7 @@ func _test_voice() -> void:
 	packet.sample_count = 320
 	packet.payload = PackedByteArray([1, 2, 3, 4, 5, 6, 7, 8])
 
-	var relayed := router.relay(CLIENT_PEER + 1, packet.to_bytes())
+	var relayed: GSResult = router.relay(CLIENT_PEER + 1, packet.to_bytes())
 	_check(relayed.ok, "the router relays a frame", str(relayed.error) if not relayed.ok else "")
 
 	_flush()

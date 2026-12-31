@@ -109,13 +109,13 @@ func _wire_identity(world: BfhGame) -> void:
 	if world.progress != null:
 		var _report := bind_stats_report(world.progress.set_reporting)
 		world.progress.durable_key_fn = func(id: StringName) -> String:
-			var session := server.session_by_userid(BfhNetBridge.session_of(id)) \
+			var session: GSClientSession = server.session_by_userid(BfhNetBridge.session_of(id)) \
 				if server != null else null
 			return String(stats_feed.key_for(session)) if session != null and stats_feed != null else ""
 
 ## gs-platform's state for a session, through its module, or null.
 func _platform_player(session_id: int) -> Object:
-	var session := server.session_by_userid(session_id) if server != null else null
+	var session: GSClientSession = server.session_by_userid(session_id) if server != null else null
 	var platform: Object = server.modules.get_module("platform") \
 		if server != null and server.modules != null else null
 
@@ -139,7 +139,7 @@ func _avatar_for(session_id: int) -> GSAvatar:
 
 func _on_profile(event: GSEvent) -> void:
 	var session_id := event.get_int("userid")
-	var session := server.session_by_userid(session_id) if server != null else null
+	var session: GSClientSession = server.session_by_userid(session_id) if server != null else null
 	var link := bridge as BfhNetBridge
 
 	if session == null or link == null:

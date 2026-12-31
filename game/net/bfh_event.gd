@@ -11,7 +11,7 @@ const NAME := &"bfh.event"
 const KIND_BITS := 5
 const MAX_BODY := 4096
 
-const _kind_limit := BfhEvents.Kind.size()
+var _kind_limit: int = BfhEvents.Kind.size()
 var kind: int = 0
 var body: PackedByteArray = PackedByteArray()
 

@@ -558,7 +558,7 @@ func _test_the_local_runner_is_predicted() -> void:
 		]
 	)
 
-	var predicted := _client_net.registry.predicted()
+	var predicted: Array[GSNetIdentity] = _client_net.registry.predicted()
 	_check(
 		mine.is_predicted() and predicted.has(mine),
 		"and predicts: the registry's predicted set holds it",
@@ -710,7 +710,7 @@ func _predicted_a_crate_and_an_early_join(server_player: BfhPlayer, mine: GSNetI
 	# [b]A JOIN that beat its HELLO.[/b] `_admit` sends HELLO first, so the order this guards is not
 	# one the server produces today — which is exactly why it is driven through the real path rather
 	# than trusted: the local entity is put back to how an early JOIN would have built it (owned by.
-	var _unclaimed := _client_net.registry.change_owner(mine.net_id, 0)
+	var _unclaimed: GSResult = _client_net.registry.change_owner(mine.net_id, 0)
 	_server_bridge._admit(CLIENT_PEER)
 	_exchange()
 	await _steps(2)
