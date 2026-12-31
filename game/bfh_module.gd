@@ -454,16 +454,6 @@ var _since_bot_check: float = 0.0
 ## game rather than a general nicety.[/b] Every other game in this family degrades gracefully when
 ## it is empty: a deathmatch with one person in it is a person walking around a map, a sandbox with.
 var _bot_pool: Array = GSBotNames.POOL
-var _module_tick: RefCounted = GSNativeHooks.make(&"GSSimBusesTick", "the bowl needs its vote and driver quota")
-
-func _game_tick(_tick: int, delta: float) -> void:
-	if _module_tick != null:
-		_module_tick.module_tick(self, delta)
-
-func _keep_the_seats_full() -> void:
-	if _module_tick != null:
-		_module_tick.driver_quota(self)
-
 ## A bot's name from gs-bot's pool that nobody in [param world] has (it was "Bus driver"
 ## for every bot, so a board of three read as one name three times).
 static func _bot_name(world: BfhGame) -> String:
