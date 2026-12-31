@@ -6,10 +6,3 @@ extends GSNetInput
 const BUTTON_SWING := GSFpsCommand.BUTTON_USER_0
 
 var move: GSFpsCommand = GSFpsCommand.new()
-
-
-func _equals(other: GSNetInput) -> bool:
-	# No self-preload for the type: a script holding itself is never freed at exit.
-	if other == null or other.get_script() != get_script():
-		return false
-	return move.equals(other.get(&"move"))
