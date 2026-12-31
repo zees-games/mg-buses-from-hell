@@ -7,6 +7,5 @@ game/bfh_game_roster.gd::remove_player::unported_gdscript	21
 game/bfh_player.gd::hear_ticks::unported_gdscript	6
 game/bfh_rows.gd::_seat::unported_gdscript	10
 game/bfh_rows.gd::_take::unported_gdscript	4
-game/bfh_rows.gd::ready::unported_gdscript	8
 game/bfh_rows.gd::release::unported_gdscript	2
 game/bfh_rows.gd::reseat::unported_gdscript	2

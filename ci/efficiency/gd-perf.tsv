@@ -28,7 +28,6 @@ game/bfh_audio.gd::_own_side::dynamic_call	2
 game/bfh_audio.gd::describe::untyped_array	1
 game/bfh_audio.gd::engine_speed::alloc	1
 game/bfh_audio.gd::engine_speed::untyped_array	1
-game/bfh_audio.gd::present::dynamic_call	2
 game/bfh_avatars.gd::_site_skin::string_build	1
 game/bfh_avatars.gd::schema::string_build	1
 game/bfh_awards.gd::catalogue::alloc	1
@@ -83,8 +82,6 @@ game/bfh_districts.gd::entry::untyped_array	1
 game/bfh_districts.gd::plan::alloc	2
 game/bfh_districts.gd::plan::untyped_array	1
 game/bfh_figure.gd::describe::untyped_array	1
-game/bfh_fx.gd::_draw_swing::dynamic_call	4
-game/bfh_fx.gd::_draw_swing::untyped_var	1
 game/bfh_fx.gd::describe::untyped_array	1
 game/bfh_game.gd::_apply_gravity::alloc	1
 game/bfh_game.gd::_apply_gravity::singleton_lookup	1
@@ -98,7 +95,6 @@ game/bfh_game.gd::change_bowl_now::string_build	1
 game/bfh_game.gd::simulate::dynamic_call	1
 game/bfh_game_hazards.gd::<members>::untyped_array	4
 game/bfh_game_hazards.gd::_bus_hit::alloc	1
-game/bfh_game_hazards.gd::is_loading::dynamic_call	1
 game/bfh_game_pilot.gd::<members>::untyped_array	8
 game/bfh_game_pilot.gd::runners::alloc	1
 game/bfh_game_roster.gd::<members>::untyped_array	2

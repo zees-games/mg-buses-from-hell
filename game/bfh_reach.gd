@@ -67,11 +67,6 @@ class Climb:
 		return "%s: %s, rise %.2f, gap %.2f" % [name, kind, rise, gap]
 
 
-## The speed that carries a body [param height] metres up under [param gravity].
-static func launch_speed(gravity: float, height: float) -> float:
-	return sqrt(2.0 * gravity * maxf(height, 0.0))
-
-
 ## The highest top face a runner standing on flat ground jumps onto, in metres.
 ## [method GSFpsTunables.climb_limit] at [constant CLIMB_MARGIN].
 static func climb_limit(t: GSFpsTunables) -> float:

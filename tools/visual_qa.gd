@@ -263,8 +263,8 @@ func _drive(_item: String, clip: String, t: float, _frame: int) -> void:
 	match _kind:
 		"prop":
 			if clip == "blast":
-				_blast.age = 0.0
-				_blast.advance(t)
+				_blast.age = t
+				_blast._apply()
 			else:
 				_prop_model.rotation.y = TAU * t / float(SECONDS["turntable"])
 			return

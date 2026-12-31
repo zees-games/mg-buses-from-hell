@@ -99,13 +99,6 @@ static func applied(behaviour: GSNetBehaviour, tick: int, carried: bool) -> void
 		seat.applied(behaviour, tick, GSFpsNetSync.timer_scale, carried)
 
 
-## A frame between snapshots, onto a remote player.
-# native-twin: GSSimSeatWire.interpolated
-static func interpolated(behaviour: GSNetBehaviour) -> void:
-	if seat != null:
-		seat.interpolated(behaviour, GSFpsNetSync.timer_scale)
-
-
 ## One snapshot's bus and view, onto a client's player.
 # native-twin: GSSimBusesSeats.adopt
 static func adopt_seat(behaviour: GSNetBehaviour, bridge: Node) -> void:

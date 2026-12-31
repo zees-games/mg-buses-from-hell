@@ -123,12 +123,6 @@ func pose_of(key: String) -> Transform3D:
 
 # --- What the world reports
 
-## The world ticked. Runs the death camera's hand-overs and moves anybody whose target
-## went away. A mirror's is a no-op inside gs-spectate.
-func tick(tick_number: int) -> void:
-	advance(tick_number)
-
-
 ## Somebody is out. The chain starts: where they fell, then who did it, then somebody.
 func on_death(player_id: StringName, at: Vector3, by: StringName, tick_number: int) -> void:
 	if manager == null or not authoritative:

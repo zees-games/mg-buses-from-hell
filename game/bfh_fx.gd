@@ -32,6 +32,9 @@ var drawn: int = 0
 
 var _world: Node = null
 
+## Draws the effects' frame and the third-person swings (gs-sim).
+var _native: RefCounted = GSNativeHooks.make(&"GSSimBusesDraw", "nobody is seen swinging")
+
 ## How far from a swinging player's eye the swing's sound may be, metres: the swing is heard at the
 ## eye, so anything near it is the same player.
 const SWING_MATCH_M := 0.5
@@ -99,16 +102,6 @@ func setup(world: Node) -> GSResult:
 	return GSResult.success(self)
 
 
-## Once a frame: where the viewer is, for gs-fx's distance cull, and the clock it retires
-## effects on.
-func present(delta: float, eye: Vector3, forward: Vector3 = Vector3.FORWARD) -> void:
-	if fx == null:
-		return
-	fx.viewer_position = eye
-	fx.viewer_forward = forward
-	fx.advance(delta)
-
-
 func _on_blast(at: Vector3, radius: float) -> void:
 	heard += 1
 	var node := fx.spawn(BLAST, Transform3D(Basis.IDENTITY, at))
@@ -126,23 +119,9 @@ func _on_noise(id: StringName, at: Vector3) -> void:
 	if id == BfhSounds.CRATE_BREAK and break_fx != null:
 		var _b := break_fx.burst("wood", at, Vector3.UP, 1.0)
 	elif id == BfhSounds.HAMMER_SWING:
-		_draw_swing(at)
-
-
-## The swinging player's figure plays the blow, for everybody who can see them. The noise carries
-## only where the eye was, so the figure is located from it.
-func _draw_swing(eye: Vector3) -> void:
-	var players = _world.get("players") if _world != null else null
-	if not (players is Dictionary):
-		return
-	for player in players.values():
-		var figure: Node3D = player.get("figure") if player != null else null
-		if figure == null or not figure.visible or not player.has_method("eye_position"):
-			continue
-		if player.eye_position().distance_to(eye) <= SWING_MATCH_M:
-			figure.call("swing")
+		# The noise carries only where the eye was, so the figure is found from it.
+		if _native != null and _world != null and _native.draw_swing(_world, at, SWING_MATCH_M):
 			swings_drawn += 1
-			return
 
 
 func describe() -> Dictionary:

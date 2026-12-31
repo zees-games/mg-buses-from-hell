@@ -72,36 +72,13 @@ func _make_turns() -> RefCounted:
 func _check_bus_impacts(delta: float) -> void:
 	if _turns != null:
 		_turns.take_turns(self)
-	_run_clocks(delta)
+	if _pilot != null:
+		_pilot.run_clocks(self, delta)
 
-
-## Whether [param player] is behind a loading cover and so may not be hurt. Only the two
-## hazards (a bus, a barrel's blast) ask; an admin's slay or slap goes straight to gs-combat.
-func is_loading(player: BfhPlayer) -> bool:
-	return loading_fn.is_valid() and bool(loading_fn.call(player.player_id))
 
 func _bus_hit(player: BfhPlayer, by: StringName, closing: float, offset: Vector3) -> void:
 	if _turns != null:
 		_turns.bus_hit(self, player, by, closing, offset)
-
-
-## Every runner against one bus, each asked of [method _touch].
-# native-twin: GSSimBuses.hit_runners
-func _hit_runners(body: RigidBody3D, bus_velocity: Vector3, by: StringName) -> void:
-	if _turns != null:
-		_turns.hit_runners(self, body, bus_velocity, by)
-
-
-## One player against one bus whose hull ends at [param roof]: [method _bus_hit] when it hits, and whether it did.
-# native-twin: GSSimBuses.touch_runner
-func _touch(id: StringName, body: RigidBody3D, roof: float, bus_velocity: Vector3, by: StringName) -> bool:
-	return _turns != null and bool(_turns.touch_runner(self, id, body, roof, bus_velocity, by))
-
-
-## The top of a bus's hull, in world height.
-# native-twin: GSSimBuses.roof_of
-func _roof_of(body: RigidBody3D) -> float:
-	return _turns.roof_of(body) if _turns != null else body.global_position.y
 
 
 ## The props under one bus, hit at [param speed].
@@ -110,20 +87,6 @@ func _break_props_under(bus: GSVehicleInstance, speed: float, by: StringName) ->
 	if _turns != null:
 		_turns.break_under(self, bus, speed, by)
 
-
-## Breaks whatever lies under the bus's footprint.
-# native-twin: GSSimBuses.clear_under
-func _clear_props_under(bus: GSVehicleInstance, by: StringName) -> void:
-	if _turns != null:
-		_turns.clear_under(self, bus, by)
-
-
-## Every bus's stuck and upside-down clock, kept by gs-sim's `GSSimBusPilot`, and what each that ran out asks for.
-## It calls [method _on_bus_freed] for each.
-# native-twin: GSSimBusPilot.run_clocks
-func _run_clocks(delta: float) -> void:
-	if _pilot != null:
-		_pilot.run_clocks(self, delta)
 
 ## What `GSSimBusPilot.clocks` asks for a bus that is throttling and going nowhere, or lies on its roof.
 const CLOCK_HOP := 2

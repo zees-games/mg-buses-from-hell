@@ -86,7 +86,6 @@ game/bfh_audio.gd::_own_side::hot_gdscript	4
 game/bfh_audio.gd::click::hot_gdscript	2
 game/bfh_audio.gd::engine_speed::hot_gdscript	1
 game/bfh_audio.gd::notice::hot_gdscript	2
-game/bfh_audio.gd::present::hot_gdscript	6
 game/bfh_avatars.gd::_site_skin::hot_gdscript	7
 game/bfh_avatars.gd::schema::hot_gdscript	18
 game/bfh_avatars.gd::skin_index::hot_gdscript	3
@@ -151,9 +150,7 @@ game/bfh_figure.gd::hold_hammer::hot_gdscript	17
 game/bfh_figure.gd::swing::hot_gdscript	2
 game/bfh_flashlight.gd::mood_of::hot_gdscript	4
 game/bfh_flashlight.gd::starts_on::hot_gdscript	1
-game/bfh_fx.gd::_draw_swing::hot_gdscript	11
 game/bfh_fx.gd::catalogue::hot_gdscript	11
-game/bfh_fx.gd::present::hot_gdscript	5
 game/bfh_fx.gd::warm_items::hot_gdscript	1
 game/bfh_game.gd::_apply_gravity::hot_gdscript	7
 game/bfh_game.gd::_change_bowl::hot_gdscript	30
@@ -161,7 +158,6 @@ game/bfh_game.gd::_lay_out_bowl::hot_gdscript	18
 game/bfh_game.gd::_place_buses::hot_gdscript	17
 game/bfh_game.gd::_place_players::hot_gdscript	8
 game/bfh_game.gd::_step::hot_gdscript	14
-game/bfh_game.gd::_step_bodies_only::hot_gdscript	1
 game/bfh_game.gd::_swap_sides::hot_gdscript	24
 game/bfh_game.gd::apply_intermission::hot_gdscript	5
 game/bfh_game.gd::change_bowl_now::hot_gdscript	10
@@ -177,7 +173,6 @@ game/bfh_game_flashlight.gd::flashlight_conf::hot_gdscript	5
 game/bfh_game_flashlight.gd::toggle_flashlight::hot_gdscript	7
 game/bfh_game_hazards.gd::_bus_hit::hot_gdscript	16
 game/bfh_game_hazards.gd::driver_of::hot_gdscript	1
-game/bfh_game_hazards.gd::is_loading::hot_gdscript	1
 game/bfh_game_lookout.gd::_nearest_runner::hot_gdscript	1
 game/bfh_game_lookout.gd::_shipped_script::hot_gdscript	4
 game/bfh_game_pilot.gd::runners::hot_gdscript	1
@@ -274,7 +269,6 @@ game/bfh_progress.gd::session_values::hot_gdscript	4
 game/bfh_progress.gd::set_reporting::hot_gdscript	21
 game/bfh_reach.gd::climb_limit::hot_gdscript	1
 game/bfh_reach.gd::jump_reach::hot_gdscript	1
-game/bfh_reach.gd::launch_speed::hot_gdscript	1
 game/bfh_reach.gd::refusal::hot_gdscript	24
 game/bfh_route.gd::_native_streets::hot_gdscript	3
 game/bfh_route.gd::plan::hot_gdscript	7
@@ -334,7 +328,6 @@ game/bfh_spectate.gd::adopt::hot_gdscript	23
 game/bfh_spectate.gd::pose_of::hot_gdscript	10
 game/bfh_spectate.gd::request::hot_gdscript	24
 game/bfh_spectate.gd::target_of::hot_gdscript	6
-game/bfh_spectate.gd::tick::hot_gdscript	1
 game/bfh_stats.gd::_counter::hot_gdscript	4
 game/bfh_stats.gd::ids::hot_gdscript	3
 game/bfh_stats.gd::schema::hot_gdscript	8

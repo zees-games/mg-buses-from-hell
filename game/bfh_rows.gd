@@ -2,7 +2,8 @@ extends RefCounted
 
 ## The players' movement tick as one native loop: gs-player-controller's roster rows (its API 88), one row a player.
 ## Riding a prop comes after everybody has moved, for those on one (gs-sim's [code]GSSimBusesTick[/code]).
-## [method ready] is false on an older addon or without the native class: the game then calls [method each].
+## On an older addon without the rows, everybody ticks through their own controllers, also in gs-sim.
+## A subclass that declares [code]ready[/code], [code]tick[/code] or [code]each[/code] is called instead.
 
 const BfhPlayer := preload("bfh_player.gd")
 const ROSTER_ROWS := "res://addons/gs_player_controller/fp/nodes/gs_fps_roster_rows.gd"
@@ -26,19 +27,6 @@ func _init() -> void:
 func reseat() -> void:
 	_stale = true
 	release()
-
-
-## Whether [method tick] may run for [param players] now.
-# hot-script: one question to the addon a tick, no loop over players
-func ready(players: Dictionary) -> bool:  # perf-lint: allow untyped_array the game's own table
-	if _rows == null or _native == null:
-		return false
-	if _stale:
-		_seat(players)
-	var able: bool = _rows.call(&"ready")  # perf-lint: allow dynamic_call an addon script older pins lack; once a tick
-	if able != _taken:
-		_take(able)
-	return able
 
 
 ## Hands the players' after-move to the rows, or back to each controller's signal.
@@ -69,15 +57,3 @@ func _seat(players: Dictionary) -> void:  # perf-lint: allow untyped_array the g
 		nodes.append(player)
 	_rows.call(&"set_rows", controllers, nodes)  # perf-lint: allow dynamic_call an addon script older pins lack; once per join
 
-
-## Ticks everybody: commands, the movement, then the rides and the hammers, all in gs-sim.
-# native-twin: GSSimBusesTick.tick
-func tick(tick_number: int, delta: float) -> void:
-	_native.tick(_rows, _seated, tick_number, delta)
-
-
-## Everybody's tick through their own controllers, for a world where [method tick] may not run.
-# native-twin: GSSimBusesTick.each
-func each(players: Dictionary, tick_number: int, delta: float) -> void:  # perf-lint: allow untyped_array the game's own table
-	if _native != null:
-		_native.each(players, tick_number, delta)

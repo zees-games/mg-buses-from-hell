@@ -11,23 +11,7 @@ var _native: RefCounted = GSNativeHooks.make(&"GSSimBusesDraw", "the blast is st
 ## Seconds since it went off.
 var age: float = 0.0
 
-## How long it draws. gs-fx retires the node on its own lifetime; this is the same number
-## so the last frame drawn is a faded one rather than a cut.
-const LIFETIME := 1.4
-
-## When the ring reaches the full radius, and when the fireball is at its largest.
-const RING_SEC := 0.28
-const FIREBALL_SEC := 0.22
-
-## The fireball's largest size as a fraction of the reach. The whole radius would be a
-## sphere 13 m across swallowing the view of anybody near it; the ring says the reach.
-const FIREBALL_FRACTION := 0.45
-
 const PUFFS := 7
-
-## How far below the blast's centre the sand is. The server reports a barrel's blast at the
-## barrel's middle, and a ring drawn there floats at knee height; this is half a barrel.
-const GROUND_BELOW := 0.58
 
 var _core: MeshInstance3D = null
 var _fireball: MeshInstance3D = null
@@ -50,12 +34,6 @@ func configure(reach: float) -> void:
 	radius = maxf(reach, 0.1)
 	age = 0.0
 	_build()
-	_apply()
-
-
-## Moves it on by [param delta] seconds. Public so a check can step it to a moment.
-func advance(delta: float) -> void:
-	age += maxf(delta, 0.0)
 	_apply()
 
 
@@ -153,15 +131,3 @@ func _mesh(node_name: String, mesh: Mesh, colour: Color) -> MeshInstance3D:
 	add_child(node)
 	return node
 
-
-func _tint(node: MeshInstance3D, colour: Color) -> void:
-	var material := node.material_override as StandardMaterial3D
-	material.albedo_color = Color(colour, material.albedo_color.a)
-
-
-func _fade(node: MeshInstance3D, alpha: float) -> void:
-	var material := node.material_override as StandardMaterial3D
-	var colour := material.albedo_color
-	colour.a = clampf(alpha, 0.0, 1.0)
-	material.albedo_color = colour
-	node.visible = colour.a > 0.01

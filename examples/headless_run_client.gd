@@ -410,10 +410,11 @@ func _sounds_catalogue_checks() -> void:
 
 ## Hammer blows on nothing, a crate and a concrete block, and what each sounds like.
 func _sounds_hammer(game: BfhGame, runner: BfhPlayer, audio: BfhAudio, heard: Array[StringName]) -> void:
+	var draw: RefCounted = GSNativeHooks.make(&"GSSimBusesDraw", "the bowl is silent")
 	var origin := Vector3(0.0, 0.5, 2.0)
 	var forward := Vector3(0.0, 0.0, 1.0)
 	var mask := 0xFFFFFFF
-	audio.present(0.0, origin)
+	draw.present_audio(audio, 0.0, origin)
 	# The swing is heard from the swinger's eyes, so the swinger is put where the listener
 	# is. Left where the round scattered them, the swing is culled for distance — which is
 	# gs-audio doing its job, and was this check's first failure.
@@ -500,13 +501,14 @@ func _sounds_reached_the_ears(game: BfhGame, sink: GSAudioSinkNull) -> void:
 
 ## The engine, from the bus as drawn, and an empty bus.
 func _sounds_engine(game: BfhGame, driver: BfhPlayer, audio: BfhAudio, sink: GSAudioSinkNull) -> void:
+	var draw: RefCounted = GSNativeHooks.make(&"GSSimBusesDraw", "the bowl is silent")
 	# The engine, from the bus as drawn. Still, it idles; moved at 18 m/s it pulses faster and the
 	# client hears the speed it is being drawn at.
 	var bus := driver.ridden
 	sink.stop_all()
 	sink.forget()
 	for _i in range(60):
-		audio.present(1.0 / 60.0, bus.global_position)
+		draw.present_audio(audio, 1.0 / 60.0, bus.global_position)
 		sink.stop_all()
 	var idle := sink.count_of(BfhSounds.BUS_ENGINE)
 
@@ -514,7 +516,7 @@ func _sounds_engine(game: BfhGame, driver: BfhPlayer, audio: BfhAudio, sink: GSA
 	var heading := -bus.global_basis.z
 	for _i in range(60):
 		bus.global_position += heading * (18.0 / 60.0)
-		audio.present(1.0 / 60.0, bus.global_position)
+		draw.present_audio(audio, 1.0 / 60.0, bus.global_position)
 		sink.stop_all()
 	var running := sink.count_of(BfhSounds.BUS_ENGINE)
 	var speed := audio.engine_speed(bus)
@@ -529,7 +531,7 @@ func _sounds_engine(game: BfhGame, driver: BfhPlayer, audio: BfhAudio, sink: GSA
 	game.ride.exit(game.vehicles.get_vehicle(game.ride.vehicle_id_of(&"d")), &"d", true)
 	sink.forget()
 	for _i in range(60):
-		audio.present(1.0 / 60.0, bus.global_position)
+		draw.present_audio(audio, 1.0 / 60.0, bus.global_position)
 	_check(
 		sink.count_of(BfhSounds.BUS_ENGINE) == 0,
 		"and an empty bus is silent",

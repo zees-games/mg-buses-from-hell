@@ -301,7 +301,7 @@ func _test_a_barrel_is_drawn() -> void:
 	)
 
 	# Past the moment the ring reaches the edge, stepped rather than waited for.
-	blast.call("advance", 0.35)
+	(blast.get("_native") as RefCounted).call("step_blast", blast, 0.35)
 	var reach := float(blast.call("drawn_reach"))
 	_check(
 		absf(float(blast.get("radius")) - truth_radius) < 0.05
@@ -312,7 +312,7 @@ func _test_a_barrel_is_drawn() -> void:
 
 	# gs-fx retires it on its own lifetime, which is wall-clock milliseconds.
 	await get_tree().create_timer(float(BfhFx.BLAST_MS) / 1000.0 + 0.2).timeout
-	fx.present(0.016, Vector3.ZERO)
+	fx._native.present_effects(fx, 0.016, Vector3.ZERO)
 	await get_tree().process_frame
 	_check(
 		fx.fx.live_count() == 0 and not is_instance_valid(blast),

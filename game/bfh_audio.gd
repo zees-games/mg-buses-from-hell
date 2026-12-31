@@ -9,19 +9,6 @@ const BfhSounds := preload("bfh_sounds.gd")
 
 const CHANNEL := "bfh.audio"
 
-## Engine pulses a second at a standstill and at the top speed.
-const ENGINE_IDLE_HZ := 2.2
-const ENGINE_TOP_HZ := 11.0
-
-## The speed the engine's pulse rate and pitch top out at, in m/s. The shipped top speed.
-const ENGINE_TOP_SPEED := 22.0
-
-## How quickly the heard speed follows the drawn one. A mirrored bus is moved by
-## interpolation and its speed is measured frame to frame, which is noisy on a frame that
-## lands just after a snapshot; a pulse rate that jumped with it would stutter.
-const ENGINE_SMOOTHING := 8.0
-const ENGINE_FEEL := Vector4(ENGINE_SMOOTHING, ENGINE_TOP_SPEED, ENGINE_IDLE_HZ, ENGINE_TOP_HZ)
-
 var audio: GSAudioManager = null
 
 var _world: Node3D = null
@@ -30,10 +17,8 @@ var _world: Node3D = null
 ## player arrives in a JOIN, frames after the world exists.
 var _own: Callable = Callable()
 
-## The world's `runners`, whose steps are heard; empty for a world without them.
-var _runners: Callable = Callable()
-
-## Every driven bus's engine, stepped in gs-sim.
+## Every driven bus's engine, stepped each frame in gs-sim with the listener and the runners' steps
+## (`GSSimBusesDraw.present_audio`).
 var _engines: RefCounted = ClassDB.instantiate(&"GSSimEngineNotes")
 
 ## Runners' footsteps (sand, so gs-audio's grass set) and the bowl's wind, from gs-audio's
@@ -50,7 +35,6 @@ var ambient: GSAmbienceDirector = null
 func setup(world: Node3D, own: Callable = Callable()) -> GSResult:
 	_world = world
 	_own = own
-	_runners = Callable(world, &"runners")
 
 	audio = GSAudioManager.new()
 	audio.name = "Manager"
@@ -120,17 +104,6 @@ func setup(world: Node3D, own: Callable = Callable()) -> GSResult:
 	world.connect("sides_swapped", _on_sides_swapped)
 
 	return GSResult.success(self)
-
-
-## Once a frame: where the listener is, and every driven bus's engine.
-func present(delta: float, listener: Vector3) -> void:
-	if audio == null or _world == null:
-		return
-
-	audio.listener_position = listener
-	_engines.step(_world.get("players"), delta, ENGINE_FEEL, audio, BfhSounds.BUS_ENGINE)
-	if steps != null and _runners.is_valid():
-		steps.keep(_runners.call())
 
 
 ## How fast this client hears a bus going, in m/s. For a check.

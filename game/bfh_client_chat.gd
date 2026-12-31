@@ -47,7 +47,9 @@ func attach(p_bridge: BfhNetBridge) -> GSResult:
 
 	if bridge != null:
 		bridge.chat_received.connect(_on_chat_received)
-		bridge.voice_arrived.connect(_on_voice_arrived)
+		if voice != null:
+			# Straight into gs-voice: one packet, no script between.
+			bridge.voice_arrived.connect(voice.receive)
 		_watch_link()
 
 	return GSResult.success(self)
@@ -218,11 +220,6 @@ func _on_message(message: GSChatMessage, _channel_id: StringName) -> void:
 func notice(text: String) -> void:
 	if window != null and text.strip_edges() != "":
 		window.add_text(text, Color(0.98, 0.72, 0.35))
-
-
-func _on_voice_arrived(payload: PackedByteArray) -> void:
-	if voice != null:
-		voice.receive(payload)
 
 
 func is_typing() -> bool:

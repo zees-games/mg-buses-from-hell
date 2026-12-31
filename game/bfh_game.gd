@@ -587,10 +587,6 @@ func simulate(delta: float) -> void:
 		_native_tick.simulate(self, delta)
 
 
-func _step_bodies_only(delta: float) -> void:
-	_walk_players(delta)
-
-
 func _walk_players(delta: float) -> void:
 	if _native_tick != null:
 		_native_tick.walk_players(self, delta)
