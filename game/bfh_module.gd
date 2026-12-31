@@ -453,73 +453,16 @@ var _since_bot_check: float = 0.0
 ## [b]A server with nobody in the buses is a server with no game in it, and that is specific to this
 ## game rather than a general nicety.[/b] Every other game in this family degrades gracefully when
 ## it is empty: a deathmatch with one person in it is a person walking around a map, a sandbox with.
+var _bot_pool: Array = GSBotNames.POOL
+var _module_tick: RefCounted = GSNativeHooks.make(&"GSSimBusesTick", "the bowl needs its vote and driver quota")
+
 func _game_tick(_tick: int, delta: float) -> void:
-	if vote != null:
-		vote.advance(delta)
-
-	_since_bot_check += delta
-
-	if _since_bot_check < BOT_INTERVAL:
-		return
-
-	_since_bot_check = 0.0
-	_keep_the_seats_full()
+	if _module_tick != null:
+		_module_tick.module_tick(self, delta)
 
 func _keep_the_seats_full() -> void:
-	var world := game as BfhGame
-
-	if world == null or bridge == null or _quota == null:
-		return
-
-	# Bots are told apart by the flag rather than by a list of the ones this module added, as they
-	# always were here: a bot an admin or a test put in a seat is a bot in that seat, and it stands
-	# down for a person like any other.
-	var drivers_human := 0
-	var bots: Array[BfhPlayer] = []
-
-	for driver in world.drivers():
-		if driver.is_bot:
-			bots.append(driver)
-		else:
-			drivers_human += 1
-
-	# [b]A bot that is no longer a driver is removed rather than left to walk.[/b] Sides swap every few
-	# rounds and take the bots with them, and a bot RUNNER is a person shaped obstacle that never
-	# moves: free points for the drivers and nothing for anybody else.
-	var people := 0
-
-	for player in world.runners():
-		if player.is_bot:
-			bridge.call("remove_player", BfhNetBridge.session_of(player.player_id))
-		else:
-			people += 1
-
-	people += drivers_human
-
-	# `bfh_bots 0` takes the bots out as well as not adding more: a switch that left the ones
-	# already driving until a map change would be an operator with no way to empty a server.
-	var wanted := 0
-
-	if _bots == null or _bots.get_bool():
-		# The seats are the cap the quota works inside; the server's slots are a second one,
-		# so a bot never holds a place a person on foot could have joined into.
-		wanted = _quota.wanted(drivers_human, world.config.driver_count)
-
-		if server != null and server.config != null and server.config.max_players > 0:
-			wanted = mini(wanted, maxi(server.config.max_players - people, 0))
-
-	for _i in range(maxi(wanted - bots.size(), 0)):
-		var bot: BfhPlayer = bridge.call("add_bot", _bot_name(world), BfhGame.TEAM_DRIVERS)
-
-		if bot == null:
-			break
-
-		bots.append(bot)
-
-	# One bot stands down for each person who takes a seat, the newest first.
-	while bots.size() > wanted:
-		var leaving: BfhPlayer = bots.pop_back()
-		bridge.call("remove_player", BfhNetBridge.session_of(leaving.player_id))
+	if _module_tick != null:
+		_module_tick.driver_quota(self)
 
 ## A bot's name from gs-bot's pool that nobody in [param world] has (it was "Bus driver"
 ## for every bot, so a board of three read as one name three times).
