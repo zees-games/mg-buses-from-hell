@@ -220,24 +220,6 @@ func _forget_body(key: String, reason: StringName) -> void:
 
 # --- Server: the round
 
-func _on_ride_entered(
-	vehicle: GSVehicleInstance, rider_id: StringName, _seat: GSVehicleSeat
-) -> void:
-	_announce_seat(vehicle, rider_id, true)
-
-func _on_ride_exited(
-	vehicle: GSVehicleInstance, rider_id: StringName, _seat: GSVehicleSeat, _at: Vector3
-) -> void:
-	_announce_seat(vehicle, rider_id, false)
-
-func _announce_seat(vehicle: GSVehicleInstance, rider_id: StringName, seated: bool) -> void:
-	if net == null or not net.is_server:
-		return
-
-	_broadcast(BfhEvents.Kind.SEAT, BfhEvents.write_seat(
-		session_of(rider_id), net_id_of_node(vehicle.body()), seated
-	))
-
 ## The bowl was rebuilt for the round about to begin. Told now, between the last round's
 ## PROP_GONEs and this round's PROPs, so every crate lands on the floor it was laid on.
 func _on_bowl_changed(_bowl_id: StringName) -> void:
@@ -245,43 +227,6 @@ func _on_bowl_changed(_bowl_id: StringName) -> void:
 		game.arena.radius, game.arena.hook_layout, game.arena.courtyard_west_lane,
 		game.arena.district, game.arena.south_run, String(game.bowl_id)
 	))
-
-func _on_round_began(number: int) -> void:
-	_broadcast(BfhEvents.Kind.ROUND, BfhEvents.write_round(number, true, 0))
-
-func _on_round_over(number: int, winner: int) -> void:
-	# The CLOCK first, carrying the tally gs-match has just counted this round into, so a client's
-	# world has the new score by the time its `round_over` fires — which is when a scoreboard shows
-	# itself.
-	_broadcast(BfhEvents.Kind.CLOCK, _clock_bytes())
-	_broadcast(BfhEvents.Kind.ROUND, BfhEvents.write_round(number, false, winner))
-
-## Every player's side, one message each.
-func _on_sides_swapped(_number: int) -> void:
-	for id: StringName in game.sides:
-		_broadcast(BfhEvents.Kind.TEAM, BfhEvents.write_team(
-			session_of(id), game.team_of(id)
-		))
-
-func _on_player_died(player_id: StringName, by: StringName) -> void:
-	var who: BfhPlayer = game.players.get(player_id) if game != null else null
-	_broadcast(BfhEvents.Kind.DEATH, BfhEvents.write_death(
-		session_of(player_id), session_of(by) if by != &"" else 0,
-		who.death if who != null else null
-	))
-
-func _on_barrel_exploded(at: Vector3, radius: float) -> void:
-	_broadcast(BfhEvents.Kind.BLAST, BfhEvents.write_blast(at, radius))
-
-## A noise the world decided, to everybody. Only the ones in `BfhSounds.WORLD`: the engine
-## is played by each client from the bus it is drawing, and a blast is already a BLAST.
-func _on_noise(id: StringName, at: Vector3) -> void:
-	var index := BfhSounds.world_index(id)
-
-	if index < 0:
-		return
-
-	_broadcast(BfhEvents.Kind.SOUND, BfhEvents.write_sound(index, at))
 
 ## An achievement, told to the one person who earned it. A notice rather than a message
 ## kind of its own: it is a line of text for one player, which is exactly what a notice is,

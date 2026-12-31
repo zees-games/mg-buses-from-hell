@@ -63,15 +63,9 @@ func attach(p_game: Object, p_net: GSNetManager) -> GSResult:
 		game.props.removed.connect(_on_prop_removed)
 		game.vehicles.spawned.connect(_on_vehicle_spawned)
 		game.vehicles.removed.connect(_on_vehicle_removed)
-		game.ride.entered.connect(_on_ride_entered)
-		game.ride.exited.connect(_on_ride_exited)
-		game.round_began.connect(_on_round_began)
+		if _wire != null:
+			_wire.connect_world(self)
 		game.bowl_changed.connect(_on_bowl_changed)
-		game.round_over.connect(_on_round_over)
-		game.sides_swapped.connect(_on_sides_swapped)
-		game.player_died.connect(_on_player_died)
-		game.barrel_exploded.connect(_on_barrel_exploded)
-		game.noise.connect(_on_noise)
 		game.earned.connect(_on_earned)
 
 	return GSResult.success(true)

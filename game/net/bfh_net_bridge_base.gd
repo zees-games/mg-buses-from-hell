@@ -66,6 +66,7 @@ var _wire: Object = BfhSeatWire.net
 var _event_type: Script = BfhEvent
 var _request_type: Script = BfhRequest
 var CHAT_KINDS: Variant = GSChatMessage.KIND_NAMES
+var Death: Script = GSPlayerDeath
 
 ## Which session this process is. Zero on a server.
 var local_player_id: int = 0
