@@ -57,60 +57,12 @@ func swing(
 	by: StringName,
 	mask: int,
 ) -> bool:
-	if not ready_to_swing():
+	if _native == null or not ready_to_swing():
 		return false
+	return _native.swing(self, world, origin, direction, props, prop_damage, carry, by, mask)
 
-	cooldown = interval
-	swings += 1
 
-	var space := world.get_world_3d().direct_space_state
-	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction.normalized() * reach)
-	query.collision_mask = mask
-	# Areas off: a trigger volume is not a thing a hammer can hit, and leaving this on
-	# means the first swing in a bowl full of spawn volumes hits one of those instead
-	# of the crate behind it.
-	query.collide_with_areas = false
-	query.collide_with_bodies = true
-
-	var result := space.intersect_ray(query)
-
-	if result.is_empty():
-		missed.emit(origin)
-		return true
-
-	var collider := result.get("collider") as Node
-	var at: Vector3 = result.get("position", origin)
-
-	# A toy (gs-props', the bowl's beach balls and barrels): whacked along the swing, as a shot
-	# of the hammer's weight would push it. The world's box, by name; on a client it does
-	# nothing, the server's swing decides.
-	var box: Variant = world.get("toys")
-	if box is GSPropBodyBox and (box as GSPropBodyBox).shot(collider, at, direction, TOY_WHACK) >= 0:
-		return true
-
-	var prop := props.prop_for_node(collider) if props != null else null
-
-	if prop == null:
-		missed.emit(at)
-		return true
-
-	# The shove first, then the damage, and the order is what makes the last swing feel right: applied
-	# the other way round, the blow that breaks a crate applies an impulse to a body that is already
-	# being freed, so the crate that finally goes is the one crate that does not fly anywhere.
-	if carry != null and push > 0.0:
-		carry.push(prop.instance_id, at, direction.normalized() * push)
-
-	var broke := false
-
-	if prop_damage != null and prop_damage.is_breakable(prop.instance_id):
-		var res := prop_damage.hurt(prop.instance_id, damage, by)
-		broke = res.ok and is_zero_approx(float(res.value))
-
-	if broke:
-		breaks += 1
-
-	hit.emit(prop.instance_id, at, broke)
-	return true
+var _native: RefCounted = GSNativeHooks.make(&"GSSimBusesTick", "the hammer cannot swing")
 
 
 func describe() -> Dictionary:

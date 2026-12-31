@@ -130,39 +130,11 @@ const CLOCK_HOP := 2
 const CLOCK_RESTART := 3
 const CLOCK_UPRIGHT := 4
 
+var _hazards: RefCounted = GSNativeHooks.make(&"GSSimBusesTick", "the bowl needs bus and barrel hazards")
+
 func _on_bus_freed(bus: GSVehicleInstance, event: int) -> void:
-	if event == CLOCK_UPRIGHT:
-		_on_bus_rolled(bus)
-		return
-	# Whatever is under it, at any speed: the bus is not hitting the crate, it is sitting on it.
-	_clear_props_under(bus, driver_of(bus.instance_id))
-	var body := bus.body()
-	if event == CLOCK_HOP:
-		# A short hop back the way it came, off a concrete block that cannot be broken or pushed.
-		var behind := body.global_basis.z
-		behind.y = 0.0
-		body.linear_velocity = Vector3.ZERO
-		body.angular_velocity = Vector3.ZERO
-		body.global_position += behind.normalized() * config.bus_stuck_hop_metres + Vector3.UP * 0.4
-		GSLog.debug(CHANNEL, "a stuck bus hopped back", {"bus": bus.instance_id})
-	elif event == CLOCK_RESTART:
-		var at := arena.bus_start(maxi(_bus_ids.find(bus.instance_id), 0), maxi(_bus_ids.size(), 1))
-		_on_bus_stood(body, Vector3(-at.x, 0.0, -at.z), at)
-		GSLog.info(CHANNEL, "a bus was put back on its start line", {"bus": bus.instance_id})
-
-## A bus that has rolled over is put back on its wheels where it lies, facing the way it was.
-func _on_bus_rolled(bus: GSVehicleInstance) -> void:
-	var body := bus.body()
-	var facing := -body.global_basis.z
-	facing.y = 0.0
-	_on_bus_stood(body, facing, body.global_position + Vector3(0.0, 1.0, 0.0))
-	GSLog.info(CHANNEL, "a bus was rolled back onto its wheels", {"bus": bus.instance_id})
-
-func _on_bus_stood(body: RigidBody3D, facing: Vector3, at: Vector3) -> void:
-	body.linear_velocity = Vector3.ZERO
-	body.angular_velocity = Vector3.ZERO
-	body.global_transform = Transform3D(
-		Basis.looking_at(facing.normalized()) if facing.length() > 0.01 else Basis.IDENTITY, at)
+	if _hazards != null:
+		_hazards.free_bus(self, bus, event)
 
 ## Who is driving the bus with this instance id, or an empty name.
 func driver_of(instance_id: int) -> StringName:
@@ -172,48 +144,8 @@ func driver_of(instance_id: int) -> StringName:
 func _on_prop_exploded(
 	at: Vector3, radius: float, damage_amount: float, force: float, by: StringName
 ) -> void:
-	barrel_exploded.emit(at, radius)
-
-	var attacker := 0
-	if players.has(by):
-		attacker = (players[by] as BfhPlayer).entity_id
-
-	for id: StringName in players:
-		var player: BfhPlayer = players[id]
-
-		if player.health == null or not player.health.alive or player.riding or is_loading(player):
-			continue
-
-		var offset := player.global_position - at
-		var distance := offset.length()
-
-		if distance > radius:
-			continue
-
-		var falloff := 1.0 - (distance / radius)
-		var damage := GSDamage.make(
-			attacker, player.entity_id, damage_amount * falloff, null
-		)
-		damage.point = player.global_position
-		damage.direction = offset.normalized() if distance > 0.01 else Vector3.UP
-		damage.context = {"why": KILLED_BY_BARREL}
-		combat.apply_damage(damage)
-
-		# Thrown, and a barrel is the only thing in the game that throws a runner UPWARD — two metres from
-		# the hammer's reach, past any jump, which is why a barrel is worth standing near as well as away
-		# from. See docs/map.md, "What a runner can climb".
-		var push := damage.direction * force * falloff * 0.004
-		push.y = 0.0
-		var state := player.controller.state
-		state.velocity += push
-		state.velocity.y = maxf(
-			state.velocity.y, BfhReach.launch_speed(config.gravity, config.barrel_lift_height * falloff)
-		)
-		# [b]And off the ground, or none of that survives the tick.[/b] A velocity added to a runner the
-		# motor still has as GROUND is snapped back onto the sand before it moves them — which is what
-		# this did for nine days, and a barrel lifted people 7 cm.
-		state.mode = GSFpsState.Mode.AIR
-		state.time_since_grounded = 1000.0
+	if _hazards != null:
+		_hazards.barrel(self, at, radius, damage_amount, force, by)
 
 ## What a lethal hit was, on [member GSDamage.context] as `why`: run over, or thrown by a blast.
 const KILLED_BY_BUS := &"bus"
