@@ -213,7 +213,7 @@ func adopt(player_id: StringName, mode: int, target: StringName) -> void:
 
 	var key := String(player_id)
 	var view := manager.view(key)
-	var was_watching := view.is_watching()
+	var was_watching: bool = view.is_watching()
 
 	if mode <= 0 or mode >= GSSpectatorView.Mode.size():
 		if was_watching:
