@@ -140,7 +140,7 @@ func _ready() -> void:
 	controller.admin_abilities = true
 	add_child(controller)
 
-	controller.simulated.connect(_on_simulated)
+	hear_ticks(true)
 
 	if samples_input:
 		sampler = GSFpsSampler.new(controller.tunables)
@@ -179,22 +179,21 @@ static func tunables_for(config: BfhConfig) -> GSFpsTunables:
 ## Whether the after-move comes from the controller's signal; off while [BfhRows] does it for everybody.
 # hot-script: runs when the rows start or stop being used, not per tick
 func hear_ticks(on: bool) -> void:
-	if on == controller.simulated.is_connected(_on_simulated):
+	if _after == null or on == _hears_ticks:
 		return
+	_hears_ticks = on
 	if on:
-		controller.simulated.connect(_on_simulated)
+		controller.simulated.connect(_moved)
 	else:
-		controller.simulated.disconnect(_on_simulated)
+		controller.simulated.disconnect(_moved)
 
 
-## The after-move (gs-sim): the node on its feet, and the prop or toy that carries them.
+## The after-move (gs-sim): the node on its feet, and the prop or toy that carries them. It hears the controller's signal
+## itself; the rows do it for everybody in one call instead. A class may declare its own `_on_simulated(tick, state)`.
 static var _after: Object = GSNativeHooks.make(&"GSSimBusesTick", "nobody rides a prop")
-
-
-## After the move, which is the only place riding can go. The rows do it for everybody in one call instead.
-func _on_simulated(_tick: int, state: GSFpsState) -> void:
-	if _after != null:
-		_after.after_move(self, state)
+var _hears_ticks: bool = false
+## One callable for the connect and the disconnect.
+@onready var _moved: Callable = Callable(_after, &"moved").bind(self)
 
 
 func delta_for_tick() -> float:
