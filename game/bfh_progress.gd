@@ -283,6 +283,7 @@ func _on_player_added(player_id: StringName) -> void:
 	_begin(key)
 
 
+# hot-script: rules runs once. Per-tick work here: WRITE IT IN RUST.
 func _begin(key: String) -> void:
 	var began: GSResult = await achievements.begin(key)
 

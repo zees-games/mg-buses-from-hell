@@ -95,6 +95,7 @@ func swing() -> void:
 		_swing_ticker.set_process(true)
 
 
+# hot-script: hook asked only for a subclass that overrides it. Per-tick work here: WRITE IT IN RUST.
 func swinging() -> bool:
 	return _t >= 0.0
 

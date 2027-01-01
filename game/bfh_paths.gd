@@ -3,6 +3,7 @@ extends RefCounted
 ## Where this game's own files are, wherever this copy of it happens to live.
 
 ## This game's content root: `res://` built in, the mount prefix delivered.
+# hot-script: rules built once when the path or map loads. Per-tick work here: WRITE IT IN RUST.
 static func root() -> String:
 	# The script is reached from an instance, not a self-preload: a script holding itself
 	# is never freed at exit, and neither is anything it reaches.
@@ -11,11 +12,13 @@ static func root() -> String:
 
 
 ## Moves one `res://` path onto [method root].
+# hot-script: rules built once when the path or map loads. Per-tick work here: WRITE IT IN RUST.
 static func rebase(path: String) -> String:
 	return rebase_onto(path, root())
 
 
 ## [method rebase], against a root given rather than discovered.
+# hot-script: rules built once when the path or map loads. Per-tick work here: WRITE IT IN RUST.
 static func rebase_onto(path: String, here: String) -> String:
 	if not path.begins_with("res://"):
 		return path

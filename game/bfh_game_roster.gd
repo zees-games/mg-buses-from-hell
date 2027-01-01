@@ -69,6 +69,7 @@ func _throwing_rules() -> GSPlayerRagdollRules:
 
 ## The fall a death gets: gs-player-char's reaction rule over the server's weights, seeded from the
 ## player and the tick.
+# hot-script: rules runs on a death. Per-tick work here: WRITE IT IN RUST.
 func decide_death(player: BfhPlayer, damage: GSDamage) -> GSPlayerDeath:
 	var why: StringName = damage.context.get("why", &"")
 	var thrown := why == KILLED_BY_BUS or why == KILLED_BY_BARREL
