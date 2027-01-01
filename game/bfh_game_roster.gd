@@ -93,7 +93,7 @@ func _on_player_died(player: BfhPlayer, damage: GSDamage) -> void:
 	GSLog.debug(CHANNEL, "player died", {"id": String(player.player_id), "by": String(by)})
 
 	if spectate != null:
-		spectate.on_death(player.player_id, player.global_position, by, _tick)
+		spectate.call(&"on_death", player.player_id, player.global_position, by, _tick)
 
 ## Where one person stands at the top of a round, or on arriving during one.
 func _place_one(player: BfhPlayer, team: int, stream: GSRandomStream) -> void:

@@ -106,7 +106,7 @@ func _build_chat() -> void:
 	chat.history_limit = 200
 	chat.send_fn = func(text: String, channel_id: StringName) -> void:
 		if bridge != null:
-			bridge.ask_say(channel_id, text)
+			bridge.call(&"ask_say", channel_id, text)
 	add_child(chat)
 
 	chat.message_received.connect(_on_message)
@@ -133,7 +133,7 @@ func _build_voice() -> GSResult:
 	voice.config_file = ""
 	voice.send_fn = func(payload: PackedByteArray) -> void:
 		if bridge != null:
-			bridge.send_voice(payload)
+			bridge.call(&"send_voice", payload)
 
 	add_child(voice)
 	_register_talk_action()

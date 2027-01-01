@@ -282,7 +282,7 @@ func _say_ready() -> void:
 	if workbench_remote != null:
 		workbench_remote.ask()
 	if bridge != null:
-		bridge.ask_ready()
+		bridge.call(&"ask_ready")
 
 func _on_hello(session_id: int) -> void:
 	_watch_id = session_id

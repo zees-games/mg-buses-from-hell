@@ -150,7 +150,7 @@ func _test_chat() -> void:
 	router.register_as = &"bfh_chat_test"
 	router.send_fn = func(wire: Dictionary, recipients: PackedInt32Array) -> void:
 		for peer_id in recipients:
-			_server_bridge.send_chat(int(peer_id), wire)
+			_server_bridge.call(&"send_chat", int(peer_id), wire)
 	router.peers_fn = func() -> PackedInt32Array:
 		return PackedInt32Array([CLIENT_PEER])
 	router.name_fn = func(_peer: int) -> String:
@@ -179,7 +179,7 @@ func _test_chat() -> void:
 	)
 
 	# What a player actually does: the client asks, the server decides.
-	_client_bridge.ask_say(BfhServices.CH_ALL, "north ramp")
+	_client_bridge.call(&"ask_say", BfhServices.CH_ALL, "north ramp")
 	_exchange()
 
 	var asked: Array = []
@@ -189,7 +189,7 @@ func _test_chat() -> void:
 
 	# The first ask was already delivered, so ask again now the listener is on — which is
 	# also the check that a second line is not swallowed by the rate limiter.
-	_client_bridge.ask_say(BfhServices.CH_ALL, "he is coming round the stacks")
+	_client_bridge.call(&"ask_say", BfhServices.CH_ALL, "he is coming round the stacks")
 	_exchange()
 
 	_check(asked.size() == 1, "the server is told somebody said something", "%d" % asked.size())
@@ -283,7 +283,7 @@ func _test_voice() -> void:
 	# [b]A frame from a peer with nobody in the world is refused.[/b] The router stamps the
 	# speaker from the peer id the transport reported, so relaying one that belongs to
 	# nobody puts a voice in the game with no name on it.
-	var orphan := _server_bridge.receive_voice(4242, packet.to_bytes())
+	var orphan: GSResult = _server_bridge.call(&"receive_voice", 4242, packet.to_bytes())
 	_check(
 		not orphan.ok and orphan.error.code == GSError.CODE_FORBIDDEN,
 		"a frame from a peer with nobody in the world is refused"

@@ -168,7 +168,7 @@ func _build() -> void:
 	_server_game.start()
 
 	var _added := _server_bridge.add_player(CLIENT_PEER, SESSION, "Ada")
-	_client_bridge.ask_ready()
+	_client_bridge.call(&"ask_ready")
 	_runner = _server_bridge.add_bot("Bea", BfhGame.TEAM_RUNNERS)
 
 	_camera = Camera3D.new()

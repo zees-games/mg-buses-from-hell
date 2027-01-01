@@ -43,6 +43,6 @@ func _make_flashlights() -> void:
 func _on_flash_switch(_want: bool) -> void:
 	_flash_msec = Time.get_ticks_msec()
 	if bridge != null:
-		bridge.ask_flashlight()
+		bridge.call(&"ask_flashlight")
 	elif game != null and player != null:
 		var _switched := game.toggle_flashlight(player.player_id)
