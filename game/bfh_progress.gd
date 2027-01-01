@@ -204,6 +204,7 @@ func _make_rank() -> GSStatsRank:
 # --- Keys
 
 ## The key a player's numbers are kept under, or empty for somebody who is not counted.
+# hot-script: rules runs on an event: stats on a round, death, strike or swing event. Per-tick work here: WRITE IT IN RUST.
 func key_of(player_id: StringName) -> String:
 	if _fixed.has(player_id):
 		return _fixed[player_id]
@@ -225,6 +226,7 @@ func key_of(player_id: StringName) -> String:
 	return key
 
 
+# hot-script: rules runs on an event: stats on a round, death, strike or swing event. Per-tick work here: WRITE IT IN RUST.
 func _player(player_id: StringName) -> BfhPlayer:
 	if _world == null or player_id == &"":
 		return null
@@ -435,6 +437,7 @@ func _on_unlocked(key: String, achievement: GSAchievement) -> void:
 # --- Reading
 
 ## A player's numbers this session. Empty for a bot or a stranger.
+# hot-script: rules runs on an event: stats on a round, death, strike or swing event. Per-tick work here: WRITE IT IN RUST.
 func session_values(player_id: StringName) -> GSStatsValues:
 	var key := key_of(player_id)
 
