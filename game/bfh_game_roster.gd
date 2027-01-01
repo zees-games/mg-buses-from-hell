@@ -130,6 +130,7 @@ var remote_rounds: Dictionary = {}
 var round_elapsed: float = 0.0
 
 ## Puts somebody in the world. [param wanted_team] is a TEAM_* constant, or 0 to be placed.
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func add_player(
 	player_id: StringName,
 	display_name: String,
@@ -327,6 +328,7 @@ func sound_horn(player: BfhPlayer) -> bool:
 
 
 ## Flips a player between walking and driving. Called by the ride, never directly.
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func _set_riding(
 	player_id: StringName, value: bool, at: Vector3 = Vector3.ZERO,
 	vehicle: GSVehicleInstance = null

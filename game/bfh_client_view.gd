@@ -109,6 +109,7 @@ static var _draw: Object = GSNativeHooks.make(&"GSSimBusesDraw", "nobody is draw
 ## Everything a frame draws that a tick does not, in this order: the netcode's interpolation, then
 ## every player's body, then every beacon. Returns how many bodies are shown. Static so the net
 ## suite drives exactly this and not a copy of it.
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 static func present_frame(
 	p_net: GSNetManager, p_game: BfhGame, own: BfhPlayer, delta: float, alpha: float = -1.0,
 	own_seen: bool = false

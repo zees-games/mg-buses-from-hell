@@ -86,6 +86,7 @@ func show_for(on: bool) -> void:
 
 
 ## Starts a swing; a swing already under way is not restarted.
+# hot-script: rules runs when a weapon, its art or its effects are built, picked or used. Per-tick work here: WRITE IT IN RUST.
 func swing() -> void:
 	if _t >= 0.0:
 		return

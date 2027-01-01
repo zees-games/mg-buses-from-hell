@@ -177,7 +177,7 @@ static func tunables_for(config: BfhConfig) -> GSFpsTunables:
 
 
 ## Whether the after-move comes from the controller's signal; off while [BfhRows] does it for everybody.
-# hot-script: runs when the rows start or stop being used, not per tick
+# hot-script: rules runs when the rows start or stop being used, not per tick. Per-tick work here: WRITE IT IN RUST.
 func hear_ticks(on: bool) -> void:
 	if _after == null or on == _hears_ticks:
 		return

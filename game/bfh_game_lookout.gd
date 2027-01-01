@@ -24,7 +24,7 @@ var _own_chase := false
 
 
 ## Reads the settings, the bowl, the props and everybody from this game, drives every bus and calls [method sound_horn].
-# native-twin: GSSimBusPilot.drive_game
+# native-twin: GSSimBusPilot.drive_buses
 func _drive_buses(delta: float) -> void:
 	if _pilot != null:
 		_pilot.drive_buses(self, delta)

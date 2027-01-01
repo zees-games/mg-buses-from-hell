@@ -587,6 +587,7 @@ func simulate(delta: float) -> void:
 		_native_tick.simulate(self, delta)
 
 
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _walk_players(delta: float) -> void:
 	if _native_tick != null:
 		_native_tick.walk_players(self, delta)

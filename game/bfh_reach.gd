@@ -37,6 +37,7 @@ class Climb:
 	## because it depends on where the runner stands.
 	var lift: float = 0.0
 
+	# hot-script: rules for tools, surveys and map building. Per-tick work here: WRITE IT IN RUST.
 	static func between(of_name: String, p_how: int, from_box: AABB, to_box: AABB) -> Climb:
 		var climb := Climb.new()
 		climb.name = of_name

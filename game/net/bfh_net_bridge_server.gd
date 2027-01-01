@@ -4,6 +4,7 @@ extends "bfh_net_bridge_apply.gd"
 
 ## Text for one player: a refusal, a rate limit, a command's reply.
 @warning_ignore("native_method_override")
+# hot-script: rules runs on an event: join, leave, prop or map change. Per-tick work here: WRITE IT IN RUST.
 func notice(peer_id: int, text: String) -> void:
 	_wire.notice(self, peer_id, text)
 
@@ -24,13 +25,16 @@ func remove_player(session_id: int) -> void:
 
 ## Tells everybody who somebody is now: a profile that arrived after they were seated, a wardrobe
 ## change, an operator's rename. Server only.
+# hot-script: rules runs on an event: join, leave, prop or map change. Per-tick work here: WRITE IT IN RUST.
 func refresh_player(session_id: int, display_name: String, avatar: GSAvatar) -> bool:
 	return _wire.refresh_player(self, session_id, display_name, avatar)
 
 ## Everything in the bowl, to one peer; kept for their seat when they have none yet.
+# hot-script: rules runs on an event: join, leave, prop or map change. Per-tick work here: WRITE IT IN RUST.
 func _admit(peer_id: int) -> void:
 	_wire.admit_peer(self, peer_id)
 
 ## How many toys are on the wire.
+# hot-script: rules runs on an event: join, leave, prop or map change. Per-tick work here: WRITE IT IN RUST.
 func toy_count() -> int:
 	return _wire.toy_count(self)

@@ -43,6 +43,7 @@ func ready_to_swing() -> bool:
 const TOY_WHACK := 45.0
 
 
+# hot-script: rules runs when a weapon, its art or its effects are built, picked or used. Per-tick work here: WRITE IT IN RUST.
 func swing(
 	world: Node3D,
 	origin: Vector3,

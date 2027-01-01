@@ -65,6 +65,7 @@ static func catalogue() -> GSAchievementCatalogue:
 	return catalogue
 
 
+# hot-script: rules runs on a scoring event. Per-tick work here: WRITE IT IN RUST.
 static func _sum(
 	id: StringName,
 	name: String,

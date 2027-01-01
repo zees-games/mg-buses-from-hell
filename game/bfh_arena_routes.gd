@@ -92,6 +92,7 @@ func _shipped_script() -> Script:
 ## bot steers.
 var steer_clearance: float = PILLAR_CLEARANCE
 
+# hot-script: rules built once when a map or arena opens. Per-tick work here: WRITE IT IN RUST.
 func _box(
 	parent: Node3D,
 	node_name: String,
