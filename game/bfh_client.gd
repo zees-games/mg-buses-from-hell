@@ -264,8 +264,7 @@ func _build_netcode() -> GSResult:
 	# nothing in it can; without this the clock's input lead omits the flight time and
 	# past about 30 ms every command arrives after its tick and is discarded as late.
 	if link != null and link.has_method("ping_ms"):
-		bridge.rtt_source = func() -> float:
-			return float(maxi(0, int(link.call("ping_ms"))))
+		bridge.rtt_source = GSSimStatic.of(&"GSSimLinkRtt", &"heartbeat").bind(link)
 
 	GSLog.result(CHANNEL, "chat and voice", chat.attach(bridge))
 
