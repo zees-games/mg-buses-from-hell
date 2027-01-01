@@ -66,9 +66,9 @@ var _request_type: Script = BfhRequest
 var CHAT_KINDS: Variant = GSChatMessage.KIND_NAMES
 var Death: Script = GSPlayerDeath
 ## What the native roster builds entities from.
-const _identity_type := GSNetIdentity
-const _avatar_type := GSAvatar
-const _toy_type := GSGameToyNet
+var _identity_type: Variant = GSNetIdentity
+var _avatar_type: Variant = GSAvatar
+var _toy_type: Variant = GSGameToyNet
 
 ## Which session this process is. Zero on a server.
 var local_player_id: int = 0
