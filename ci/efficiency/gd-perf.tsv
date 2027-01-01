@@ -20,14 +20,10 @@ game/bfh_arena_routes.gd::climbs::untyped_array	2
 game/bfh_arena_routes.gd::describe::untyped_array	1
 game/bfh_arena_routes.gd::scaffold_cells::alloc	1
 game/bfh_arena_routes.gd::scaffold_steps::alloc	1
-game/bfh_arena_routes.gd::street_route::alloc	1
 game/bfh_arena_routes.gd::toy_placements::alloc	2
 game/bfh_arena_routes.gd::toy_placements::untyped_array	2
-game/bfh_audio.gd::<members>::untyped_array	1
 game/bfh_audio.gd::_own_side::dynamic_call	2
 game/bfh_audio.gd::describe::untyped_array	1
-game/bfh_audio.gd::engine_speed::alloc	1
-game/bfh_audio.gd::engine_speed::untyped_array	1
 game/bfh_avatars.gd::_site_skin::string_build	1
 game/bfh_avatars.gd::schema::string_build	1
 game/bfh_awards.gd::catalogue::alloc	1
@@ -56,7 +52,6 @@ game/bfh_client_round_end.gd::_reveal_round::string_build	1
 game/bfh_client_round_end.gd::_reveal_round::untyped_array	1
 game/bfh_client_view.gd::_look_position::untyped_array	1
 game/bfh_client_view.gd::describe::untyped_array	1
-game/bfh_client_view.gd::present_spectator_camera::singleton_lookup	1
 game/bfh_client_view.gd::toggle_view::dynamic_call	2
 game/bfh_config.gd::describe::untyped_array	1
 game/bfh_content.gd::vehicles::alloc	2
@@ -92,10 +87,8 @@ game/bfh_game.gd::_place_buses::alloc	1
 game/bfh_game.gd::_swap_sides::alloc	3
 game/bfh_game.gd::change_bowl_now::alloc	1
 game/bfh_game.gd::change_bowl_now::string_build	1
-game/bfh_game.gd::simulate::dynamic_call	1
-game/bfh_game_hazards.gd::<members>::untyped_array	4
-game/bfh_game_hazards.gd::_bus_hit::alloc	1
-game/bfh_game_pilot.gd::<members>::untyped_array	8
+game/bfh_game_hazards.gd::<members>::untyped_array	1
+game/bfh_game_pilot.gd::<members>::untyped_array	1
 game/bfh_game_pilot.gd::runners::alloc	1
 game/bfh_game_roster.gd::<members>::untyped_array	2
 game/bfh_game_roster.gd::_bus_report::string_build	3
@@ -104,7 +97,6 @@ game/bfh_game_roster.gd::_players_on::alloc	1
 game/bfh_game_roster.gd::apply_pass_through::alloc	2
 game/bfh_game_roster.gd::decide_death::dynamic_call	1
 game/bfh_game_roster.gd::describe::untyped_array	1
-game/bfh_game_roster.gd::remove_player::dynamic_call	1
 game/bfh_game_roster.gd::team_of_side::alloc	1
 game/bfh_game_roster.gd::team_of_side::string_build	2
 game/bfh_game_rotation.gd::apply_rotation::alloc	3
@@ -153,7 +145,6 @@ game/bfh_module_chat.gd::_cmd_say::string_build	1
 game/bfh_module_chat.gd::_cmd_stats::string_build	1
 game/bfh_module_chat.gd::_platform_player::dynamic_call	2
 game/bfh_player.gd::describe::untyped_array	1
-game/bfh_player.gd::present_body::alloc	1
 game/bfh_progress.gd::<members>::untyped_array	4
 game/bfh_progress.gd::_begin::alloc	1
 game/bfh_progress.gd::_end::alloc	1
@@ -217,10 +208,7 @@ game/bfh_vote.gd::_own_ids::dynamic_call	1
 game/bfh_vote.gd::_own_ids::string_build	1
 game/bfh_vote.gd::_own_ids::untyped_array	2
 game/net/bfh_net_bridge.gd::describe::untyped_array	1
-game/net/bfh_net_bridge.gd::receive_voice::dynamic_call	1
 game/net/bfh_net_bridge.gd::send_chat::untyped_array	1
 game/net/bfh_net_bridge_base.gd::<members>::untyped_array	7
-game/net/bfh_net_bridge_base.gd::ask_flashlight::alloc	1
-game/net/bfh_net_bridge_base.gd::ask_ready::alloc	1
 game/net/bfh_net_bridge_base.gd::player_key::alloc	1
 game/net/bfh_net_bridge_base.gd::player_key::string_build	1
