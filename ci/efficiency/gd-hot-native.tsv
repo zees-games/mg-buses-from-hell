@@ -248,15 +248,12 @@ game/bfh_player.gd::set_riding::hot_gdscript	4
 game/bfh_player.gd::tunables_for::hot_gdscript	15
 game/bfh_progress.gd::_begin::hot_gdscript	5
 game/bfh_progress.gd::_end::hot_gdscript	5
-game/bfh_progress.gd::_player::hot_gdscript	3
 game/bfh_progress.gd::_record::hot_gdscript	10
 game/bfh_progress.gd::_seconds_up::hot_gdscript	10
 game/bfh_progress.gd::boards::hot_gdscript	1
 game/bfh_progress.gd::is_unlocked::hot_gdscript	2
-game/bfh_progress.gd::key_of::hot_gdscript	12
 game/bfh_progress.gd::player_lines::hot_gdscript	13
 game/bfh_progress.gd::publish_rank::hot_gdscript	3
-game/bfh_progress.gd::session_values::hot_gdscript	4
 game/bfh_progress.gd::set_reporting::hot_gdscript	21
 game/bfh_reach.gd::climb_limit::hot_gdscript	1
 game/bfh_reach.gd::jump_reach::hot_gdscript	1
