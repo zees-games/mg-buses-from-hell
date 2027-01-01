@@ -357,8 +357,6 @@ addons/gs_player/nodes/gs_player.gd
 addons/gs_player/nodes/gs_player_component.gd
 addons/gs_player/runtime/gs_player_roster.gd
 addons/gs_player_char/core/gs_humanoid_actions.gd
-addons/gs_player_char/core/gs_humanoid_anim_override.gd
-addons/gs_player_char/core/gs_humanoid_clip_families.gd
 addons/gs_player_char/core/gs_humanoid_clips.gd
 addons/gs_player_char/core/gs_humanoid_look.gd
 addons/gs_player_char/core/gs_humanoid_pose_math.gd
