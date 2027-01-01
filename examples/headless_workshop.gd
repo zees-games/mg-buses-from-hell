@@ -59,7 +59,7 @@ func _vote(index: GSContentIndex) -> BfhVote:
 	vote.apply_fn = func(id: StringName) -> GSResult: return GSResult.success(id)
 	add_child(vote)
 	var built := vote.setup()
-	_check(built.ok, "the vote builds", str(built.message) if not built.ok else "")
+	_check(built.ok, "the vote builds", str(built.error.message) if not built.ok else "")
 	return vote
 
 
@@ -113,7 +113,7 @@ func _test_solo() -> void:
 	game.arena = BfhArena.new()
 	game.arena.build(game.config.arena_radius if game.config != null else 46.0)
 	var chosen := game.change_bowl_now(MAP)
-	_check(chosen.ok and game.bowl_id == MAP, "choosing it builds that bowl", str(chosen.message) if not chosen.ok else "")
+	_check(chosen.ok and game.bowl_id == MAP, "choosing it builds that bowl", str(chosen.error.message) if not chosen.ok else "")
 	_check(is_equal_approx(game.arena.radius, BfhBowls.WORKSHOP_MAX_RADIUS), "at its radius")
 	_check(_names(rows).has("Fixture Hill [Fixture Pack]"), "the solo map menu lists it as Name [Pack]", str(_names(rows)))
 	_check(not _names(rows).has("Fixture Run [Fixture Pack]"), "and not the other kind")
