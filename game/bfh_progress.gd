@@ -193,11 +193,11 @@ func _make_rank() -> GSStatsRank:
 		{"stat": String(BfhStats.SECONDS_SURVIVED), "weight": 0.02},
 	]
 	# Filed straight on the tracker: going through _record would republish the rank from inside its own publish.
-	made.record_fn = func(who: Variant, stat: StringName, value: float) -> void:
+	made.record_fn = func(who: Variant, stat: StringName, value: float) -> void:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var key := key_of(StringName(str(who)))
 		if key != "" and stats != null:
 			var _filed := stats.record(StringName(key), stat, value)
-	made.key_fn = func(who: Variant) -> StringName: return StringName(key_of(StringName(str(who))))
+	made.key_fn = func(who: Variant) -> StringName: return StringName(key_of(StringName(str(who))))  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 	return made
 
 

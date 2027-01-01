@@ -23,7 +23,7 @@ var player_for_fn: Callable = Callable()
 var seconds_fn: Callable = func() -> float: return 7.0
 
 ## Seconds, monotonic. Injected by a test.
-var now_fn: Callable = func() -> float: return Time.get_ticks_usec() / 1000000.0
+var now_fn: Callable = func() -> float: return Time.get_ticks_usec() / 1000000.0  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 
 ## Nodes hidden while the replay runs (the HUD, the chat box, the lying bodies).
 var hide_while_playing: Array = []

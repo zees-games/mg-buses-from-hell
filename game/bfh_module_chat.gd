@@ -108,7 +108,7 @@ func _wire_identity(world: BfhGame) -> void:
 
 	if world.progress != null:
 		var _report := bind_stats_report(world.progress.set_reporting)
-		world.progress.durable_key_fn = func(id: StringName) -> String:
+		world.progress.durable_key_fn = func(id: StringName) -> String:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 			var session: GSClientSession = server.session_by_userid(BfhNetBridge.session_of(id)) \
 				if server != null else null
 			return String(stats_feed.key_for(session)) if session != null and stats_feed != null else ""

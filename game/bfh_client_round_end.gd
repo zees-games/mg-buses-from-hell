@@ -41,7 +41,7 @@ func _build_killcam() -> void:
 	killcam = BfhKillcam.new()
 	killcam.name = "RoundKillcam"
 	killcam._client = self
-	killcam.player_for_fn = func(key: StringName) -> Variant: return game.players.get(key) if game != null else null
+	killcam.player_for_fn = func(key: StringName) -> Variant: return game.players.get(key) if game != null else null  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 	killcam.seconds_fn = func() -> float: return _killcam_sec if _killcam_sec >= 0.0 else game.config.killcam_seconds
 	killcam.hide_while_playing = [hud, chat.window if chat != null else null, ragdolls]
 	killcam.camera_mode = _killcam_camera

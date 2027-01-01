@@ -267,7 +267,7 @@ func _bind_config(world: BfhGame) -> GSResult:
 	workbench.restart_round_fn = func(_args: Variant) -> GSResult:
 		world.start()
 		return GSResult.success("round restarted")
-	workbench.permit_fn = func(actor: Variant, flag: String) -> bool:
+	workbench.permit_fn = func(actor: Variant, flag: String) -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return server != null and server.admins != null and actor is String \
 			and bool(server.admins.uid_has_permission(actor, flag))
 	for set: GSProfileSet in binder.profile_sets():
@@ -466,7 +466,7 @@ static func _bot_name(world: BfhGame) -> String:
 func _build_vote(world: BfhGame) -> void:
 	vote = BfhVote.new()
 	vote.name = "BowlVote"
-	vote.maps_fn = func() -> Array:
+	vote.maps_fn = func() -> Array:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var out: Array = []
 
 		# Only the bowls maps.yml rotates; the map menu and an admin still load any.
@@ -489,7 +489,7 @@ func _build_vote(world: BfhGame) -> void:
 			var _said: Variant = chat.call("announce", line, BfhServices.CH_ALL)
 		elif server != null:
 			server.broadcast_message(line)
-	vote.is_admin_fn = func(voter: StringName) -> bool:
+	vote.is_admin_fn = func(voter: StringName) -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var session: GSClientSession = server.session_by_userid(String(voter).to_int()) if server != null else null
 		return session != null and session.has_permission(GSAdminFlags.CHANGEMAP)
 	vote.ballot_fn = func(state: Dictionary) -> void:
@@ -502,7 +502,7 @@ func _build_vote(world: BfhGame) -> void:
 			server.send_notice(session, GSNotice.make(
 				&"", "", float(state.get("seconds", -1.0)), BOWL_BALLOT_TOPIC, data
 			))
-	vote.people_fn = func(voter: StringName) -> Dictionary:
+	vote.people_fn = func(voter: StringName) -> Dictionary:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var session: GSClientSession = server.session_by_userid(String(voter).to_int()) if server != null else null
 
 		if session == null:

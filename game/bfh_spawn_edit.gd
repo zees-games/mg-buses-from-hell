@@ -9,8 +9,8 @@ const META := &"spawn_model"
 ## The model over [param game]'s arena, kept on the game as meta so the big game script gains no field.
 static func model_for(game: Node) -> GSGameMapEditSpawns:
 	if not game.has_meta(META):
-		var id_fn := func() -> String: return String(game.bowl_id)
-		var base_fn := func(_map_id: String) -> Array: return make_points(game)
+		var id_fn := func() -> String: return String(game.bowl_id)  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
+		var base_fn := func(_map_id: String) -> Array: return make_points(game)  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		game.set_meta(META, GSGameMapEditSpawns.make(GAME_ID, id_fn, base_fn))
 	return game.get_meta(META)
 

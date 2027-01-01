@@ -104,7 +104,7 @@ func _build_chat() -> void:
 	chat.rules = BfhServices.chat_rules()
 	chat.channels = BfhServices.chat_channels()
 	chat.history_limit = 200
-	chat.send_fn = func(text: String, channel_id: StringName) -> void:
+	chat.send_fn = func(text: String, channel_id: StringName) -> void:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		if bridge != null:
 			bridge.call(&"ask_say", channel_id, text)
 	add_child(chat)
@@ -131,7 +131,7 @@ func _build_voice() -> GSResult:
 	# Empty, for the reason every netcode config here says: a stale `user://gs_voice.json`
 	# is a client talking in a format the server refuses, counted and said to nobody.
 	voice.config_file = ""
-	voice.send_fn = func(payload: PackedByteArray) -> void:
+	voice.send_fn = func(payload: PackedByteArray) -> void:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		if bridge != null:
 			bridge.call(&"send_voice", payload)
 
